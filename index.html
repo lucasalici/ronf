@@ -142,7 +142,11 @@ const AU = {
     } catch (e) { this.ctx = null; }
   },
   resume() { try { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); } catch (e) { /* niente audio */ } },
-  unlock() { this.init(); this.resume(); },
+  unlock() {
+    // iPhone in silenzioso: l'audio del gioco si sente lo stesso (Safari 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    this.init(); this.resume();
+  },
   get on() { return !!this.ctx && this.ctx.state === 'running'; },
   clips: {}, bufs: {}, live: [], turn: 0,
   decode() {
