@@ -30,7 +30,6 @@ Da tastiera: frecce o WASD per muoversi piano, Maiusc per andare svelto, tasti d
 | `manifest.webmanifest` | Permette di aggiungere il gioco alla schermata Home del telefono |
 | `icons/` | Icona del sito e dell'app in cinque formati |
 | `og-image.png` | Anteprima che compare quando condividi il link |
-| `netlify.toml` | Impostazioni per Netlify |
 | `docs/screenshot.png` | L'immagine di questo README |
 
 Non ci sono dipendenze e non c'è niente da compilare. Il gioco è scritto in JavaScript semplice dentro `index.html` e disegna su un canvas. I suoni sono sintetizzati con la Web Audio API, quindi non ci sono file audio. L'unica risorsa esterna è il font Fredoka, caricato da Google Fonts; se non arriva, il browser usa un font di sistema.
@@ -45,13 +44,11 @@ python3 -m http.server 8000
 
 e poi `http://localhost:8000` nel browser.
 
-## Metterlo online
+## Dove gira
 
-**Netlify.** Da "Add new site" scegli "Import an existing project" e seleziona questo repository. Lascia vuoto il comando di build: `netlify.toml` dice già di pubblicare la cartella principale. In alternativa trascina la cartella su Netlify Drop.
+Il gioco è online con GitHub Pages: https://lukslx.github.io/quiet-riot-xmas/
 
-**GitHub Pages.** In Settings → Pages scegli "Deploy from a branch", ramo `main`, cartella `/ (root)`.
-
-Dopo la pubblicazione c'è una riga da sistemare in `index.html`: il tag `og:image` punta a `og-image.png` con un percorso relativo, e molti social vogliono l'indirizzo completo. Sostituiscilo con quello del tuo sito, per esempio `https://tuosito.netlify.app/og-image.png`.
+Pages pubblica il ramo `main` dalla cartella principale (Settings → Pages → "Deploy from a branch"). Ogni modifica caricata su `main` va online da sola nel giro di un paio di minuti.
 
 ## Modificare i livelli
 
