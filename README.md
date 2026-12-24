@@ -1,81 +1,38 @@
-# Sssh, Babbo!
+# Ronf!
 
-La notte più silenziosa dell'anno. Un gioco stealth per smartphone: guidi Babbo Natale dentro cinque case buie, lasci i regali sotto le calze e torni al camino prima che qualcuno apra gli occhi.
+Un gioco natalizio da smartphone, con un dito solo: Babbo Natale corre soltanto mentre chi dorme russa.
 
-![Una partita in corso nella quarta casa](docs/screenshot.png)
+![Una stanza di Ronf!](docs/screenshot.png)
 
 ## Come si gioca
 
-Trascini il dito per muovere Babbo. Se trascini poco va in punta di piedi, se trascini tanto va svelto e fa rumore. Ogni rumore è un'onda che si allarga sul pavimento: se arriva a chi dorme, l'anello attorno alla sua testa si riempie. Quando è pieno, la partita finisce.
+Tieni premuto per correre, lascia prima che il russare finisca. Se corri nel silenzio si sveglia; se ti fermi troppo si consuma la candela. Dopo ogni consegna scegli: incassi i punti oppure rischi un'altra stanza con un moltiplicatore più alto. Se lasci all'ultimo istante prendi il bonus "Per un pelo!".
 
-Il sacco è la seconda metà del gioco. Le campanelle suonano se corri, tamburo e chitarra se sbatti contro un mobile, sveglia e robot suonano da soli a tempo. I regali morbidi (orsetto, sciarpa, calzettoni) attutiscono quelli che hanno ai lati: un regalo tra due morbidi è muto. Tocchi due regali per scambiarli di posto. Ogni consegna toglie un regalo dal sacco e cambia i vicini, quindi conta anche l'ordine delle consegne.
+Si alternano quattro dormienti: il nonno (regolare), la bambina (veloce), lo zio (si interrompe a metà) e il cane (fa finta di ricominciare). A ogni giro il ritmo si stringe.
 
-Le cinque case aggiungono una cosa per volta:
+Da tastiera si gioca con la barra spaziatrice.
 
-1. Casa Bianchi: tappeti, assi che scricchiolano, prime consegne.
-2. Villa Rossi: il sacco che suona.
-3. Casa dei nonni: il nonno russa e copre i rumori vicini, la sveglia suona ogni 10 secondi.
-4. Il cascinale: un cane con l'udito fino, un gatto in corridoio, mattoncini per terra.
-5. Villa Stella: una bambina sveglia fa la ronda con la torcia.
+## Metterlo online con GitHub Pages
 
-Ogni casa vale fino a tre stelle: una per averla finita, una se nessuno si è agitato nel sonno, una se resti nel tempo indicato. Latte e biscotti sono un bonus a parte. I progressi restano salvati nel browser di chi gioca.
+1. Crea un repository pubblico chiamato `ronf`.
+2. Carica **il contenuto** di questa cartella (non la cartella stessa): `index.html` deve stare nella pagina principale del repository.
+3. Settings → Pages → "Deploy from a branch" → `main`, cartella `/ (root)` → Save.
+4. Dopo un paio di minuti il gioco è su https://lukslx.github.io/ronf/
 
-Da tastiera: frecce o WASD per muoversi piano, Maiusc per andare svelto, tasti da 1 a 6 per il sacco, Esc per la pausa.
+Se usi un altro nome, cambia `og:url` e `og:image` in cima a `index.html`.
 
-## Cosa c'è nella cartella
+## File
 
 | File | A cosa serve |
 | --- | --- |
-| `index.html` | Tutto il gioco: grafica, livelli, suoni e logica |
-| `manifest.webmanifest` | Permette di aggiungere il gioco alla schermata Home del telefono |
-| `icons/` | Icona del sito e dell'app in cinque formati |
-| `og-image.png` | Anteprima che compare quando condividi il link |
-| `docs/screenshot.png` | L'immagine di questo README |
+| `index.html` | Tutto il gioco |
+| `manifest.webmanifest` | Per aggiungerlo alla schermata Home |
+| `icons/` | Icone |
+| `og-image.png` | Anteprima del link condiviso |
+| `docs/screenshot.png` | Immagine di questo README |
 
-Non ci sono dipendenze e non c'è niente da compilare. Il gioco è scritto in JavaScript semplice dentro `index.html` e disegna su un canvas. I suoni sono sintetizzati con la Web Audio API, quindi non ci sono file audio. L'unica risorsa esterna è il font Fredoka, caricato da Google Fonts; se non arriva, il browser usa un font di sistema.
+Nessuna dipendenza e niente da compilare. I suoni sono sintetizzati nel browser; su iPhone si sentono solo con la suoneria attiva. L'unica risorsa esterna è il font Fredoka di Google Fonts.
 
-## Provarlo sul computer
+## Regolare la difficoltà
 
-Apri `index.html` con un doppio clic. Per vedere anche icone e manifest serve un piccolo server locale, per esempio:
-
-```
-python3 -m http.server 8000
-```
-
-e poi `http://localhost:8000` nel browser.
-
-## Dove gira
-
-Il gioco è online con GitHub Pages: https://lukslx.github.io/quiet-riot-xmas/
-
-Pages pubblica il ramo `main` dalla cartella principale (Settings → Pages → "Deploy from a branch"). Ogni modifica caricata su `main` va online da sola nel giro di un paio di minuti.
-
-## Modificare i livelli
-
-I livelli sono nell'elenco `LEVELS` dentro `index.html`. Ogni casa è una griglia di testo, una riga per stringa, tutte della stessa lunghezza:
-
-| Carattere | Significato |
-| --- | --- |
-| `#` | muro |
-| `w` | muro con finestra |
-| `F` | camino (la casella sotto dev'essere `@`) |
-| `@` | punto di partenza e di uscita |
-| `.` | pavimento di legno |
-| `r` | tappeto, attutisce i passi |
-| `c` | asse che scricchiola |
-| `l` | mattoncini per terra |
-| `B` | letto (due caselle) |
-| `S` `T` `W` `X` | divano, tavolo, armadio, albero |
-| `G` | cuccia del cane |
-| `o` | latte e biscotti |
-| `1`–`9` | calza della persona con quel numero in `people` |
-
-Accanto alla mappa ci sono `people` (chi dorme, dove ha la testa e in che direzione è il letto), `items` (i regali nel sacco, nell'ordine di partenza, ciascuno con il numero del destinatario contando da zero) e `par` (i secondi per la terza stella). I tipi di regalo e il rumore che fanno sono nell'elenco `ITEMS`.
-
-Per saltare a un livello mentre fai prove, apri la console del browser e scrivi `__sssh.act('level', 3)`: i livelli si contano da zero.
-
-## Stato del progetto
-
-Il gioco è stato provato in un browser simulato a misura di telefono, dove tutti e cinque i livelli si completano. Non è ancora stato provato su telefoni veri, e i tempi per la terza stella sono calcolati sul percorso più breve di ogni casa.
-
-Il repository non include una licenza.
+Le costanti sono in cima allo script in `index.html`: `REFLEX`, `MARGIN` e `MARGIN_LOOP` decidono quanto dura la candela, `SLEEPERS` il ritmo di ogni dormiente.
