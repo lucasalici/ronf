@@ -1,26 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="18%" r="95%"><stop offset="0" stop-color="#2a3280"/><stop offset=".65" stop-color="#0f1338"/><stop offset="1" stop-color="#0b0d24"/></radialGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g fill="#fff" opacity=".85"><circle cx="92" cy="110" r="5"/><circle cx="420" cy="92" r="6"/><circle cx="398" cy="196" r="4"/><circle cx="118" cy="214" r="4"/><circle cx="150" cy="70" r="3"/></g>
-  <!-- barba -->
-  <ellipse cx="256" cy="318" rx="112" ry="100" fill="#fff"/>
-  <!-- viso -->
-  <ellipse cx="256" cy="258" rx="84" ry="56" fill="#f2cba8"/>
-  <!-- occhi chiusi -->
-  <path d="M206 250q16 14 32 0M274 250q16 14 32 0" fill="none" stroke="#2b1a10" stroke-width="9" stroke-linecap="round"/>
-  <!-- baffi e naso -->
-  <ellipse cx="226" cy="296" rx="40" ry="19" transform="rotate(14 226 296)" fill="#fff"/>
-  <ellipse cx="286" cy="296" rx="40" ry="19" transform="rotate(-14 286 296)" fill="#fff"/>
-  <circle cx="256" cy="283" r="17" fill="#ea8f8f"/>
-  <!-- cappello -->
-  <path d="M352 216C340 96 262 78 208 92 150 106 116 150 104 196c34-22 44-12 56 20z" fill="#d8323e"/>
-  <circle cx="106" cy="198" r="34" fill="#fff"/>
-  <rect x="146" y="188" width="220" height="50" rx="25" fill="#fff"/>
-  <!-- dito sulle labbra -->
-  <rect x="204" y="398" width="104" height="60" rx="18" fill="#d8323e"/>
-  <rect x="196" y="386" width="120" height="30" rx="15" fill="#fff"/>
-  <rect x="214" y="352" width="84" height="46" rx="23" fill="#e9b98f"/>
-  <rect x="240" y="292" width="32" height="92" rx="16" fill="#f2cba8" stroke="#c9976c" stroke-width="5"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34409f"/><stop offset=".6" stop-color="#1a2063"/><stop offset="1" stop-color="#0c0f2e"/></linearGradient>
+<clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(256 256) scale(1.0) translate(-256 -256)">
+<path d="M150 230H362L150 420H362" fill="none" stroke="#b07a14" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M150 214H362L150 404H362" fill="none" stroke="#ffd166" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(196 198) rotate(-14) scale(-.9 .9)">
+<path d="M-70-12C-66-92-20-150 40-150 96-150 134-112 138-58 122-92 96-100 78-70 72-52 70-30 70-12Z" fill="#e5484d"/>
+<circle cx="140" cy="-50" r="27" fill="#fff"/><rect x="-85" y="-23" width="170" height="46" rx="23" fill="#fff"/></g>
+<path d="M404 132h50l-50 50h50" fill="none" stroke="#ffd166" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M446 76h28l-28 28h28" fill="none" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+</g></g></svg>
