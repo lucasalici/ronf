@@ -12,15 +12,6 @@ Si alternano quattro dormienti: il nonno (regolare), la bambina (veloce), lo zio
 
 Da tastiera si gioca con la barra spaziatrice.
 
-## Metterlo online con GitHub Pages
-
-1. Crea un repository pubblico chiamato `ronf`.
-2. Carica **il contenuto** di questa cartella (non la cartella stessa): `index.html` deve stare nella pagina principale del repository.
-3. Settings → Pages → "Deploy from a branch" → `main`, cartella `/ (root)` → Save.
-4. Dopo un paio di minuti il gioco è su https://lucasalici.github.io/ronf/
-
-Se usi un altro nome, cambia `og:url` e `og:image` in cima a `index.html`.
-
 ## File
 
 | File | A cosa serve |
