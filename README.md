@@ -4,21 +4,19 @@
 
 ### Corri solo mentre russa
 
-Un gioco natalizio per smartphone costruito sul tempismo: fai correre Babbo Natale mentre chi dorme russa, e fermati prima che il silenzio ti faccia scoprire.
+Un gioco natalizio per smartphone, tutto sul tempismo. Fai correre Babbo Natale mentre chi dorme russa e fermati prima che il silenzio ti faccia scoprire.
 
 **[Gioca a Ronf!](https://lucasalici.github.io/ronf/)**
 
-## Cosa fa
+## Come si gioca
 
-- Si gioca con un solo dito: tieni premuto per correre durante la russata.
-- Ogni consegna riuscita fa salire il punteggio e il moltiplicatore.
-- Dopo una consegna puoi scegliere se incassare i punti o rischiare un'altra stanza.
-- I personaggi addormentati hanno ritmi e comportamenti differenti.
-- La difficoltà cresce man mano che si continua a giocare.
+Si gioca con un solo dito: tieni premuto per correre durante la russata. Ogni consegna riuscita fa salire il punteggio e il moltiplicatore. Dopo una consegna scegli se incassare i punti o rischiare un'altra stanza.
+
+I personaggi addormentati hanno ritmi e comportamenti diversi, e la difficoltà cresce man mano che si gioca.
 
 ## Com'è fatto
 
-È un gioco web pensato prima di tutto per lo smartphone. La scena è disegnata su canvas e l'interfaccia si adatta allo schermo; il progetto include manifest e icone per l'installazione come app.
+È un gioco web pensato prima di tutto per lo smartphone. La scena è disegnata su canvas e l'interfaccia si adatta allo schermo. Ci sono manifest e icone per installarlo come app.
 
 ## La filosofia
 
