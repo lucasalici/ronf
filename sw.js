@@ -1,5 +1,5 @@
 // Ronf! senza rete: prima si prova la rete (così gli aggiornamenti arrivano subito), poi la copia salvata
-const C = 'ronf-1';
+const C = 'ronf-2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'])).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
