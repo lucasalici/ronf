@@ -1,3 +1,5 @@
+[![Ronf!, gioco natalizio per smartphone](og-image.png)](https://lucasalici.github.io/ronf/)
+
 # Ronf!
 
 ### Corri solo mentre russa
