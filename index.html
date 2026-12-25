@@ -33,7 +33,7 @@ body{display:flex;justify-content:center}
 #mult{font-size:30px!important;color:#ffd166}
 #stage{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.panel{position:absolute;left:0;right:0;bottom:0;padding:18px 16px 24px;text-align:center;background:linear-gradient(transparent,rgba(6,7,26,.95) 30%);z-index:3}
+.panel{position:absolute;left:0;right:0;bottom:0;padding:18px 16px 24px;text-align:center;background:linear-gradient(transparent,rgba(24,14,40,.94) 26%);z-index:3}
 .panel[hidden]{display:none}
 .panel .fam{pointer-events:auto;flex:none;display:block;margin:14px auto 0;padding:10px 16px;font-size:15px;background:#2b3168;color:#f4efe6;box-shadow:0 3px 0 #161a40}
 .item{display:flex;align-items:center;gap:10px;text-align:left;font-size:13px;color:#a9b0d6;background:#161b42;border-radius:16px;padding:8px 10px;margin-bottom:8px}
@@ -41,8 +41,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .item div{flex:1}.item b{display:block;font-size:17px;color:#f4efe6}
 .item button{flex:none;width:104px;padding:10px 4px;font-size:16px}
 .item button:disabled{background:#2b3168;color:#8e97c4;box-shadow:none}
+.item.pick{width:100%;color:#cfd4f0;font:500 14px 'Fredoka',ui-rounded,system-ui,sans-serif;box-shadow:0 3px 0 #0b0e2a;padding:12px 10px}
+.item.pick i{font-style:normal;color:#ff9a8a}
+.panel h3{margin:14px 0 8px;text-align:left;font-size:17px;color:#cfd4f0;font-weight:600}
+.shop .row{position:sticky;bottom:-24px;margin:0 -16px -24px;padding:10px 16px 24px;background:rgba(6,7,26,.97)}
+.fams{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:center}
+.panel .fams .fam{margin:12px 0 0;padding:10px 14px}
+.mis{margin:0 auto 12px;padding:0;max-width:330px;list-style:none;font-size:14px;color:#cfd4f0;text-align:left}
+.mis li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.mis b{color:#ffd166;white-space:nowrap}
+.fam[hidden]{display:none}
+button:disabled{background:#2b3168;color:#8e97c4;box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.cell{background:#161b42;border-radius:12px;padding:8px 4px;font-size:12px;color:#8e97c4;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cell i{font-style:normal;font-size:26px;font-weight:700;color:#3b4488}
+.cell.open{background:#2b3168;color:#f4efe6}
+.cell canvas{position:static;width:56px;height:56px}
+.cell b{font-weight:600;text-align:center}
+.panel h3 span{float:right;font-size:13px;color:#ffd166;font-weight:500}
+.code{display:flex;gap:8px;margin:0 0 8px}.code button{flex:none;width:96px;padding:10px 4px;font-size:15px}
+.near{font-size:14px;color:#ffb38a;margin:0 0 8px}
+@media (max-height:620px){.panel{padding:12px 12px 14px}.panel h2{font-size:24px}.panel.title h2{font-size:36px}.panel p{font-size:14px;margin-bottom:8px}.mis{font-size:12px;margin-bottom:6px}button{padding:12px 8px;font-size:17px}.panel .fams .fam{padding:7px 10px;font-size:13px;margin-top:8px}.tap{font-size:16px}}
 .who #pet{flex:none;width:76px;padding:10px 0;font-size:16px}
-.panel.family{top:0;overflow:auto;background:rgba(6,7,26,.96)}
+.panel.family{top:0;overflow:auto;touch-action:pan-y;background:rgba(6,7,26,.96)}
 .family .who{display:block;text-align:left;font-size:14px;color:#a9b0d6;margin:0 0 10px}
 .family .who span{display:flex;gap:8px;margin-top:3px}
 .family .sex{flex:none;width:54px;padding:0;background:#2b3168;color:#f4efe6;box-shadow:none}
@@ -68,7 +88,7 @@ button small{display:block;font-size:13px;font-weight:500;opacity:.85}
 <body>
 <div id="app">
   <div id="hud">
-    <div><small>In ballo</small><b id="pot">0</b></div>
+    <div><small id="mode">In ballo</small><b id="pot">0</b></div>
     <div style="text-align:center"><b id="mult">x1</b><small id="coins">0 monete</small></div>
     <div style="text-align:right"><small>Record</small><b id="rec">0</b></div>
   </div>
@@ -87,6 +107,7 @@ const TELL = 0.45;         // quanto prima la bolla comincia a sgonfiarsi
 const CLOSE_CALL = 0.10;   // margine per "Per un pelo!" prima della fine
 const POINTS = 100;        // punti di una consegna (x moltiplicatore)
 const BONUS = 25;          // bonus "Per un pelo!" (x moltiplicatore)
+const LOOPS = 3;           // la difficoltà sale per tre giri, poi resta lì
 const EARLY = 0.10;        // tolleranza se premi un istante prima della russata
 const LOOP_SPEED = 0.88;   // a ogni giro dei quattro, pause più corte (le russate calano della metà)
 const SNORE_MIN = 0.75;    // russata più breve possibile
@@ -110,12 +131,105 @@ const $ = s => document.querySelector(s);
 const mid = ([a, b]) => (a + b) / 2;
 const DIRS = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
 
+/* ═══════════ BISCOTTI MAGICI: uno ogni 3 consegne, massimo 5, valgono per la partita ═══════════ */
+const GOLD_SNORE = 0.05;    // probabilità che una russata sia d'oro (Per un pelo x5 e 2 monete)
+const DOUBLE_MIN = 500;     // sotto questi punti non si propone Lascia o raddoppia
+const DOUBLE_WIN = 0.12, DOUBLE_GRACE = 0.15;   // finestra per raddoppiare: prima e dopo la fine della russata
+const DAILY_TRIES = 3;
+const COOKIE_EVERY = 3, COOKIE_MAX = 5;
+const COOKIES = [
+  { id: 'pantofole', name: 'Pantofole felpate', plus: 'Più tempo per fermarti' },
+  { id: 'candela', name: 'Candela della nonna', plus: 'La candela dura il 25% in più' },
+  { id: 'orecchio', name: 'Orecchio fino', plus: '“Per un pelo” più facile' },
+  { id: 'brivido', name: 'Brivido', plus: '“Per un pelo” vale il triplo' },
+  { id: 'caffe', name: 'Caffè', plus: 'Babbo corre il 20% in più', minus: 'Meno tempo per fermarti' },
+  { id: 'sacco', name: 'Sacco bucato', plus: 'Consegne a punti doppi', minus: 'La candela dura il 25% in meno' },
+  { id: 'cane', name: 'Animale in casa', plus: 'Consegne a punti doppi', minus: 'Tutti fanno finta di russare' },
+  { id: 'latte', name: 'Latte e biscotti', plus: 'Due monete in più a consegna' },
+  { id: 'seconda', name: 'Seconda chance', plus: 'Un risveglio perdonato', minus: 'Vale una volta sola' }
+];
+let cookies = [], daily = null;   // daily: data della sfida in corso
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dailyState() { if (!save.daily || save.daily.date !== today()) save.daily = { date: today(), best: 0, rooms: 0, tries: 0 }; return save.daily; }
+// mette al sicuro i punti: monete, record e, se serve, il migliore della sfida
+function bank(won, rooms, day) {
+  const got = coinsFor(won); save.coins += got; save.record = Math.max(save.record, won);
+  if (day) { const d = dailyState(); if (day === d.date && won > d.best) { d.best = won; d.rooms = rooms; } }
+  return got;
+}
+function endRun() { save.run = daily ? save.hold || null : null; if (daily) save.hold = null; daily = null; }
+// all'avvio: una sfida di ieri non vale più, e chi ha chiuso durante il raddoppio incassa la metà
+function settle() {
+  let run = save.run;
+  if (run && run.daily && run.daily !== today()) { run = save.run = save.hold || null; save.hold = null; }
+  if (run && run.dbl) { bank(Math.floor(run.pot / 2), run.room - 1, run.daily); save.run = run.daily ? save.hold || null : null; if (run.daily) save.hold = null; }
+  for (const r of ALBUM) if (r.cells.every(c => save.album[c[0]])) save.owned[r.prize] = true;
+  persist();
+}
+/* ═══════════ ALBUM DEI 24: una casella per ogni dormiente, un costume per ogni gruppo ═══════════ */
+const ALBUM = [
+  { row: 'In famiglia', prize: 'elfo', cells: [['gen', 'Mamma e papà'], ['non', 'I nonni'], ['zii', 'Gli zii'], ['cog', 'I cognati'], ['suo', 'I suoceri'], ['kid', 'I piccoli']] },
+  { row: 'Al lavoro', prize: 'tuta', cells: [['plumber', 'Idraulico'], ['chef', 'Chef'], ['fire', 'Pompiere'], ['dentist', 'Dentista'], ['astro', 'Astronauta'], ['post', 'Postino']] },
+  { row: 'Tipi strani', prize: 'spettro', cells: [['vampire', 'Vampiro'], ['mummy', 'Mummia'], ['yeti', 'Yeti'], ['pirate', 'Pirata'], ['alien', 'Alieno'], ['wizard', 'Mago']] },
+  { row: 'Ospiti speciali', prize: 'dorato', cells: [['cane', 'Cane'], ['gatto', 'Gatto'], ['rocker', 'Nando Distorsione'], ['urlo', 'Chef Sbraita'], ['tutorial', 'Regina Tutorial'], ['oro', 'Stanza d’oro']] }
+];
+const ROLE = { 'Mamma': 'gen', 'Papà': 'gen', 'Nonna': 'non', 'Nonno': 'non', 'Zio': 'zii', 'Zia': 'zii', 'Cognato': 'cog', 'Cognata': 'cog', 'Suocera': 'suo', 'Suocero': 'suo' };
+const inAlbum = k => ALBUM.some(r => r.cells.some(c => c[0] === k));
+const albumCount = () => ALBUM.reduce((n, r) => n + r.cells.filter(c => save.album[c[0]]).length, 0);
+function stick(sl, gold) {
+  const keys = [sl.kind === 'dog' ? save.pet : sl.vip || (inAlbum(sl.tag) ? sl.tag : sl.kind === 'kid' ? 'kid' : ROLE[sl.role])];
+  if (gold) keys.push('oro');
+  for (const k of keys) {
+    if (!k || save.album[k]) continue;
+    save.album[k] = 1; const row = ALBUM.find(r => r.cells.some(c => c[0] === k));
+    news.push(`Album: nuova casella, ${row.cells.find(c => c[0] === k)[1]}! Sei a ${albumCount()} su 24.`);
+    if (row.cells.every(c => save.album[c[0]])) { save.owned[row.prize] = true; news.push(`Gruppo completo: hai vinto il costume ${COSTUMES.find(x => x.id === row.prize).name}!`); }
+  }
+}
+const has = id => cookies.includes(id);
+const worth = () => (has('sacco') ? 2 : 1) * (has('cane') ? 2 : 1);
+// le monete seguono i punti fino a 10.000, poi rallentano: i biscotti fanno record, non inflazione
+const coinsFor = pts => Math.floor(Math.min(pts, 10000) / 100 + Math.max(0, pts - 10000) / 500);
+/* ═══════════ MISSIONI: sempre 3 attive ═══════════ */
+// top: conta il valore più alto raggiunto, non la somma
+const MISSIONS = [
+  { id: 'pelo', goal: 5, text: () => 'Fai 5 “Per un pelo”' },
+  { id: 'pet', goal: 2, text: () => `Supera il ${save.pet} 2 volte` },
+  { id: 'lontano', goal: 4, top: true, text: () => 'Incassa dopo almeno 4 stanze' },
+  { id: 'punti', goal: 2000, top: true, text: () => 'Incassa 2000 punti in un colpo' },
+  { id: 'consegne', goal: 8, text: () => 'Fai 8 consegne' },
+  { id: 'combo', goal: 3, top: true, text: () => 'Arriva a combo x3' },
+  { id: 'strani', goal: 2, text: () => 'Consegna a 2 tipi strani' },
+  { id: 'lavori', goal: 2, text: () => 'Consegna a 2 che lavorano' },
+  { id: 'oro', goal: 1, pay: 40, text: () => 'Supera una stanza d’oro' },
+  { id: 'biscotti', goal: 2, text: () => 'Scegli 2 biscotti magici' },
+  { id: 'brace', goal: 1, text: () => 'Consegna con la candela agli sgoccioli' }
+];
+let news = [];
+function newMission(done) {
+  const free = MISSIONS.filter(m => m.id !== done && !save.missions.some(x => x.id === m.id));
+  return { id: (save.deliveries ? free[Math.floor(Math.random() * free.length)] : free[0]).id, n: 0 };
+}
+function track(id, v = 1) {
+  const i = save.missions.findIndex(m => m.id === id); if (i < 0) return;
+  const m = save.missions[i], def = MISSIONS.find(x => x.id === id);
+  m.n = def.top ? Math.max(m.n, v) : m.n + v;
+  if (m.n < def.goal) return;
+  const pay = def.pay || 20; save.coins += pay; news.push(`Missione compiuta: ${def.text()}. +${pay} monete`);
+  save.missions[i] = newMission(id);
+}
+function newsHtml() { const h = news.map(x => `<div class="rec" style="margin:0 0 8px;color:#ffd166">${x}</div>`).join(''); news = []; return h; }
+function missionsHtml() {
+  return '<ul class="mis">' + save.missions.map(m => { const d = MISSIONS.find(x => x.id === m.id); return `<li>${d.text()}<b>${d.top || d.goal === 1 ? '+' + (d.pay || 20) : m.n + '/' + d.goal}</b></li>`; }).join('') + '</ul>';
+}
+
 /* salvataggio */
 const KEY = 'ronf-v1';
-const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', pet: 'cane' };
+const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', pet: 'cane', missions: [], off: {}, guest: null, album: {}, daily: null, hold: null };
 function load(d) {
   try { d = d || JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
-  if (d) { save.record = +d.record || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; }
+  if (d) { save.record = +d.record || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
+  while (save.missions.length < 3) save.missions.push(newMission());
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* si gioca lo stesso */ } }
 
@@ -145,7 +259,7 @@ const AU = {
   resume() { try { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); } catch (e) { /* niente audio */ } },
   unlock() {
     // iPhone in silenzioso: l'audio del gioco si sente lo stesso (Safari 16.4+)
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = save.mute ? 'ambient' : 'playback'; } catch (e) {}
     this.init(); this.resume();
   },
   get on() { return !!this.ctx && this.ctx.state === 'running'; },
@@ -286,7 +400,7 @@ function drawCat(c, p, t) {
   c.restore();
 }
 function drawDog(c, p, t) {
-  if (save.pet === 'gatto') return drawCat(c, p, t);
+  if ((p.pet || save.pet) === 'gatto') return drawCat(c, p, t);
   const br = 1 + Math.sin(t * 2.1) * 0.035;
   c.save(); c.translate(p.hx, p.hy);
   c.fillStyle = 'rgba(0,0,10,.32)'; ell(c, 0.03, 0.06, 0.46, 0.4); c.fill();
@@ -306,16 +420,24 @@ const COSTUMES = [
   { id: 'classico', name: 'Classico', price: 0, note: 'Il rosso di sempre.' },
   { id: 'pigiama', name: 'In pigiama', price: 50, note: 'Si è alzato così.' },
   { id: 'sub', name: 'Sommozzatore', price: 100, note: 'Per i camini allagati.' },
-  { id: 'punk', name: 'Punk', price: 150, note: 'Cresta, borchie e zero rimorsi.' }
+  { id: 'punk', name: 'Punk', price: 150, note: 'Cresta, borchie e zero rimorsi.' },
+  { id: 'elfo', name: 'Elfo', album: 'In famiglia', note: 'Premio dell’album.' },
+  { id: 'tuta', name: 'Tuta da lavoro', album: 'Al lavoro', note: 'Premio dell’album.' },
+  { id: 'spettro', name: 'Fantasma', album: 'Tipi strani', note: 'Premio dell’album.' },
+  { id: 'dorato', name: 'Babbo d’oro', album: 'Ospiti speciali', note: 'Premio dell’album.' }
 ];
 const LOOKS = {
   classico: { body: '#d8323e', arm: '#b82733', trim: '#fff', boot: '#1b1b22' },
   pigiama: { body: '#8ecbff', arm: '#6fb4ee', trim: '#fff', boot: '#ffc9de' },
   sub: { body: '#20242f', arm: '#141720', trim: '#ffd166', boot: '#ffd166' },
-  punk: { body: '#24202b', arm: '#17141d', trim: '#c4c9d8', boot: '#5f3dc4' }
+  punk: { body: '#24202b', arm: '#17141d', trim: '#c4c9d8', boot: '#5f3dc4' },
+  elfo: { body: '#2f9e5b', arm: '#237a45', trim: '#ffd166', boot: '#7a3f1d', hat: '#2f9e5b' },
+  tuta: { body: '#2f6fb5', arm: '#245a94', trim: '#ffd166', boot: '#3b2a20', hat: '#ffc145' },
+  spettro: { body: '#dfe6f5', arm: '#c4cde6', trim: '#ffffff', boot: '#9aa6c9', hat: '#b9a7f0' },
+  dorato: { body: '#f0b429', arm: '#c98f12', trim: '#fff6d0', boot: '#8a5a0a', hat: '#f0b429' }
 };
 function drawSanta(c, s, t) {
-  const who = s.costume || save.costume, col = LOOKS[who] || LOOKS.classico;
+  const who = s.costume || save.costume, col = LOOKS[who] || LOOKS.classico, plain = !['pigiama', 'sub', 'punk'].includes(who);
   const mv = s.m > 0, sw = mv ? Math.sin(s.phase) : 0, n = G.slots.filter(Boolean).length, sneak = mv && s.m <= TIPTOE;
   const bob = mv ? Math.abs(sw) * (sneak ? 0.012 : 0.04) : Math.sin(t * 2.2) * 0.008, ly = -sw * 0.03;
   c.save(); c.translate(s.x, s.y);
@@ -326,11 +448,11 @@ function drawSanta(c, s, t) {
   if (who === 'pigiama') for (const x of [-0.11, -0.06, 0.07, 0.12]) { c.fillStyle = col.boot; ell(c, x, 0.165, 0.016, 0.05); c.fill(); }
   c.fillStyle = col.arm; dot(c, -0.2, 0.02 - ly, 0.065);
   c.fillStyle = col.body; rr(c, -0.2, -0.1, 0.4, 0.31, 0.13); c.fill();
-  c.fillStyle = col.trim; if (who === 'classico') { rr(c, -0.215, 0.13, 0.43, 0.075, 0.035); c.fill(); }
+  c.fillStyle = col.trim; if (plain) { rr(c, -0.215, 0.13, 0.43, 0.075, 0.035); c.fill(); }
   if (who === 'pigiama') for (const x of [-0.13, -0.04, 0.05, 0.14]) c.fillRect(x - 0.012, -0.07, 0.024, 0.25);
   if (who === 'sub') { c.fillRect(-0.19, 0.0, 0.05, 0.18); c.fillRect(0.14, 0.0, 0.05, 0.18); }
   if (who === 'punk') { for (const x of [-0.13, -0.065, 0.065, 0.13]) dot(c, x, -0.03, 0.017); c.fillStyle = '#e5484d'; c.fillRect(-0.02, -0.06, 0.04, 0.24); }
-  if (who === 'classico' || who === 'punk') { c.fillStyle = '#1b1b22'; c.fillRect(-0.2, 0.03, 0.4, 0.06); c.fillStyle = '#ffd166'; rr(c, -0.045, 0.018, 0.09, 0.085, 0.015); c.fill(); c.fillStyle = '#1b1b22'; c.fillRect(-0.02, 0.04, 0.04, 0.04); }
+  if (plain || who === 'punk') { c.fillStyle = '#1b1b22'; c.fillRect(-0.2, 0.03, 0.4, 0.06); c.fillStyle = '#ffd166'; rr(c, -0.045, 0.018, 0.09, 0.085, 0.015); c.fill(); c.fillStyle = '#1b1b22'; c.fillRect(-0.02, 0.04, 0.04, 0.04); }
   c.fillStyle = col.arm; dot(c, 0.2, 0.0 + ly, 0.065); c.fillStyle = '#1b1b22'; dot(c, 0.245, 0.035 + ly, 0.048);
   c.strokeStyle = '#3a2a1a'; c.lineWidth = 0.022; c.beginPath(); c.moveTo(0.25, 0.05 + ly); c.lineTo(0.3, 0.1 + ly); c.stroke();
   c.fillStyle = '#ffd166'; rr(c, 0.255, 0.09 + ly, 0.09, 0.11, 0.022); c.fill(); c.fillStyle = '#fffbe6'; dot(c, 0.3, 0.145 + ly, 0.028);
@@ -350,7 +472,7 @@ function drawSanta(c, s, t) {
     c.fillStyle = '#4c6ef5'; c.beginPath(); c.moveTo(0.155, -0.29); c.quadraticCurveTo(0.1, -0.5, -0.1, -0.46); c.quadraticCurveTo(-0.27, -0.38, -0.3, -0.13); c.quadraticCurveTo(-0.19, -0.33, -0.155, -0.29); c.closePath(); c.fill();
     c.fillStyle = '#fff'; dot(c, -0.3, -0.12, 0.058); rr(c, -0.175, -0.33, 0.35, 0.06, 0.03); c.fill();
   } else {
-  c.fillStyle = '#d8323e'; c.beginPath(); c.moveTo(0.155, -0.29); c.quadraticCurveTo(0.13, -0.52, -0.06, -0.51); c.quadraticCurveTo(-0.23, -0.5, -0.26, -0.37); c.quadraticCurveTo(-0.18, -0.42, -0.155, -0.29); c.closePath(); c.fill();
+  c.fillStyle = col.hat || '#d8323e'; c.beginPath(); c.moveTo(0.155, -0.29); c.quadraticCurveTo(0.13, -0.52, -0.06, -0.51); c.quadraticCurveTo(-0.23, -0.5, -0.26, -0.37); c.quadraticCurveTo(-0.18, -0.42, -0.155, -0.29); c.closePath(); c.fill();
   c.fillStyle = '#fff'; dot(c, -0.255, -0.355, 0.058); rr(c, -0.175, -0.335, 0.35, 0.08, 0.04); c.fill();
   }
   c.restore();
@@ -383,25 +505,13 @@ const PLACES = [
   { id: 'cucina', wall: '#2f5f5a', base: '#21443f', floor: '#56525e', rug: '#8c5a2f', tiles: true, props: ['plant', 'bowl', 'case', 'chair', 'ball'] }
 ];
 function makePlace(r) {
-  const p = Object.assign({}, pick(r, PLACES)), bag = p.props.slice(), spots = [[0.9, 0.82], [3.3, 0.9], [1.9, 0.75], [4.4, 0.8]];
+  const p = Object.assign({}, pick(r, PLACES)), bag = p.props.slice(), spots = [[1.0, 0.8], [2.6, 0.9], [2.95, 0.74], [4.35, 0.84]];
   p.items = [];
-  for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) p.items.push({ k: bag.splice(Math.floor(r() * bag.length), 1)[0], x: spots[i][0] + (r() - 0.5) * 0.4, y: spots[i][1] });
+  for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) p.items.push({ k: bag.splice(Math.floor(r() * bag.length), 1)[0], x: spots[i][0] + (r() - 0.5) * 0.3, y: spots[i][1] });
   return p;
 }
-function makePerson(r, slot, fixed, sex) {
-  const kid = slot === 'bimba', deck = kid ? KIDS : ADULTS;
-  const role = pick(r, sex ? deck.filter(x => x[1] === sex) : deck), g = role[1] === 'f' ? 1 : 0;
-  let name = role[0], look = role[3], tag = null;
-  const roll = r();
-  if (roll < (kid ? 0.3 : 0.65)) { const set = !kid && roll < 0.35 ? JOBS : ODD; const x = pick(r, set); name += ' ' + x[0][g]; tag = x[1]; }
-  const p = {
-    kind: kid ? 'kid' : 'adult', label: fixed || name, art: fixed ? '' : role[2],
-    color: pick(r, ['#4dabf7', '#ff6b6b', '#69db7c', '#b197fc', '#ffa94d', '#f783ac', '#38d9a9']),
-    pyjama: pick(r, ['#ffe066', '#91a7ff', '#faa2c1', '#8ce99a', '#e9ecef']),
-    hair: look === 'old' || role[0].startsWith('Nonn') ? '#e6e6ee' : pick(r, ['#2e2019', '#8a5a2b', '#d9a441', '#b5472f', '#55545c']),
-    skin: pick(r, ['#f2cba8', '#f7dcc4', '#d9a47c', '#a9714f', '#7c4f35']),
-    look, tag, bed: null
-  };
+function dress(p) {
+  const tag = p.tag;
   if (tag === 'vampire') { p.skin = '#e4e6f0'; p.hair = '#15121c'; p.bed = 'coffin'; p.color = '#8f1f3a'; }
   if (tag === 'yeti') { p.skin = '#dbe9f4'; p.hair = '#ffffff'; p.bed = 'igloo'; }
   if (tag === 'alien') { p.skin = '#8fe388'; p.hair = '#8fe388'; p.bed = 'pod'; }
@@ -409,17 +519,57 @@ function makePerson(r, slot, fixed, sex) {
   if (tag === 'pirate') p.bed = 'hammock';
   return p;
 }
+// figurina dell'album
+function sample(key) {
+  const v = VIPS.find(x => x.id === key); if (v) return vipPerson(v);
+  if (key === 'cane' || key === 'gatto') return { kind: 'dog', pet: key, coat: key === 'gatto' ? '#8d8a94' : '#c68642' };
+  const look = { gen: 'long', non: 'old', zii: 'stubble', cog: 'nightcap', suo: 'curlers' }[key];
+  const q = makePerson(seeded('album' + key), key === 'kid' ? 'bimba' : 'nonno', 'x', null, true);
+  if (look) q.look = look; else if (key !== 'kid') q.tag = key;
+  if (key === 'non') q.hair = '#e6e6ee';
+  return dress(q);
+}
+function makePerson(r, slot, fixed, sex, plain) {
+  const kid = slot === 'bimba', deck = kid ? KIDS : ADULTS;
+  const role = pick(r, sex ? deck.filter(x => x[1] === sex) : deck), g = role[1] === 'f' ? 1 : 0;
+  let name = role[0], look = role[3], tag = null;
+  const roll = r();
+  if (!plain && roll < (kid ? 0.3 : 0.65)) { const set = !kid && roll < 0.35 ? JOBS : ODD; const x = pick(r, set); name += ' ' + x[0][g]; tag = x[1]; }
+  const p = {
+    kind: kid ? 'kid' : 'adult', role: role[0], label: fixed || name, art: fixed ? '' : role[2],
+    color: pick(r, ['#4dabf7', '#ff6b6b', '#69db7c', '#b197fc', '#ffa94d', '#f783ac', '#38d9a9']),
+    pyjama: pick(r, ['#ffe066', '#91a7ff', '#faa2c1', '#8ce99a', '#e9ecef']),
+    hair: look === 'old' || role[0].startsWith('Nonn') ? '#e6e6ee' : pick(r, ['#2e2019', '#8a5a2b', '#d9a441', '#b5472f', '#55545c']),
+    skin: pick(r, ['#f2cba8', '#f7dcc4', '#d9a47c', '#a9714f', '#7c4f35']),
+    look, tag, bed: null
+  };
+  return dress(p);
+}
+/* ═══════════ QUASI FAMOSI: tutti inventati ═══════════ */
+const VIPS = [
+  { id: 'rocker', name: 'Nando Distorsione', note: 'Rocker in pensione. L’amplificatore no.', price: 150, shout: 'BIS!!', look: { color: '#3b2f4f', pyjama: '#15121c', hair: '#b9b9c6', skin: '#d9a47c', look: 'long' } },
+  { id: 'urlo', name: 'Chef Sbraita', note: 'Urla anche quando dorme.', price: 150, shout: 'FUORI!!', look: { color: '#e9ecef', pyjama: '#c92a2a', hair: '#d9a441', skin: '#f0a08c', look: 'none' } },
+  { id: 'tutorial', name: 'Regina Tutorial', note: 'Insegna a dormire in 12 passaggi.', price: 150, shout: 'STOP, RIFACCIO!', look: { color: '#ff8fd0', pyjama: '#8ce9f5', hair: '#d6336c', skin: '#f7dcc4', look: 'long' } }
+];
+const vipPerson = v => Object.assign({ kind: 'adult', label: v.name, art: '', tag: v.id, bed: null, vip: v.id }, v.look);
+function guestFor(r) {
+  const next = VIPS.find(v => v.id === save.guest); if (next) return next;      // appena comprato: arriva subito
+  const inv = VIPS.filter(v => save.owned[v.id] && !save.off[v.id]);
+  return inv.length && r() < 0.35 ? pick(r, inv) : null;
+}
 function makeSpec(n) {
-  const i = (n - 1) % 4, slot = SLEEPERS[i].id, custom = n <= FAMILY_ROOMS ? save.names[slot] : null, r = Math.random;
+  const i = (n - 1) % 4, slot = SLEEPERS[i].id, custom = n <= FAMILY_ROOMS ? save.names[slot] : null, r = daily ? seeded(daily + ':s' + n) : Math.random;
   const spec = { room: n, place: makePlace(r), fs: 0.85 + r() * 0.3, fp: 0.85 + r() * 0.3 };
   if (slot === 'cane') spec.person = { kind: 'dog', label: custom || (save.pet === 'gatto' ? 'Gatto ' : 'Cane ') + pick(r, PETS), art: custom ? '' : 'il ', coat: pick(r, ['#c68642', '#8d6e63', '#e8d5b0', '#5d5a58', '#b5472f']) };
   else spec.person = makePerson(custom ? seeded(slot + custom) : r, slot, custom, custom ? sexOf(slot) : null);
+  const vip = !custom && (slot === 'nonno' || slot === 'zio') && guestFor(r);
+  if (vip) spec.person = vipPerson(vip);
   if (n % 7 === 0) { spec.gold = true; spec.place = Object.assign({}, spec.place, { wall: '#8a6a1f', base: '#5f4812', rug: '#c9971f' }); }
   return spec;
 }
 function firstSpec() {
   const sex = save.names.nonno ? sexOf('nonno') : 'm';
-  return { room: 1, fs: 1, fp: 1, place: Object.assign({}, PLACES[0], { items: [] }), person: { kind: 'adult', label: save.names.nonno || 'Nonno', art: save.names.nonno ? '' : 'il ', color: '#4dabf7', pyjama: '#e9ecef', hair: '#e6e6ee', skin: '#f2cba8', look: sex === 'f' ? 'bun' : 'old', tag: null, bed: null } };
+  return { room: 1, fs: 1, fp: 1, place: Object.assign({}, PLACES[0], { items: [] }), person: { kind: 'adult', role: 'Nonno', label: save.names.nonno || 'Nonno', art: save.names.nonno ? '' : 'il ', color: '#4dabf7', pyjama: '#e9ecef', hair: '#e6e6ee', skin: '#f2cba8', look: sex === 'f' ? 'bun' : 'old', tag: null, bed: null } };
 }
 function drawProp(c, k, x, y) {
   c.save(); c.translate(x, y);
@@ -474,7 +624,27 @@ function drawExtras(c, p) {
   else if (t === 'yeti') { for (let i = 0; i < 9; i++) { const a = Math.PI * (0.95 + i * 0.1375); disc('#fff', Math.cos(a) * 0.19, -0.07 + Math.sin(a) * 0.19, 0.07); } tri('#8fa3b8', [-0.17, -0.22], [-0.1, -0.24], [-0.22, -0.38]); tri('#8fa3b8', [0.17, -0.22], [0.1, -0.24], [0.22, -0.38]); }
   else if (t === 'pirate') { c.fillStyle = '#c92a2a'; c.beginPath(); c.arc(0, -0.13, 0.19, Math.PI, 0); c.fill(); disc('#c92a2a', 0.21, -0.13, 0.05); disc('#fff', -0.06, -0.25, 0.022); line('#15121c', 0.018, [-0.17, -0.15], [0.17, -0.05]); disc('#15121c', 0.065, -0.075, 0.048); }
   else if (t === 'alien') { for (const s of [-1, 1]) { line('#8fe388', 0.028, [s * 0.08, -0.22], [s * 0.19, -0.42]); disc('#ffd166', s * 0.19, -0.43, 0.05); } }
+  else if (t === 'rocker') { box('#e5484d', -0.2, -0.24, 0.4, 0.06); box('#15121c', -0.13, -0.115, 0.11, 0.07); box('#15121c', 0.02, -0.115, 0.11, 0.07); line('#15121c', 0.018, [-0.04, -0.09], [0.04, -0.09]); c.save(); c.translate(0.02, 0.72); c.rotate(0.5); disc('#e5484d', 0, 0.16, 0.16); disc('#e5484d', 0, -0.03, 0.12); disc('#15121c', 0, 0.1, 0.045); box('#e0b86c', -0.025, -0.46, 0.05, 0.4, 0.015); c.restore(); }
+  else if (t === 'urlo') { disc('#fff', -0.1, -0.35, 0.11); disc('#fff', 0.1, -0.35, 0.11); disc('#fff', 0, -0.43, 0.13); box('#e5484d', -0.17, -0.31, 0.34, 0.1); line(p.hair, 0.05, [-0.1, -0.005], [0, -0.02]); line(p.hair, 0.05, [0, -0.02], [0.1, -0.005]); line('#7a3a1a', 0.026, [-0.12, -0.15], [-0.03, -0.12]); line('#7a3a1a', 0.026, [0.12, -0.15], [0.03, -0.12]); tri('#ffd166', [-0.12, 0.62], [0.2, 0.44], [0.2, 0.8]); box('#e5484d', -0.2, 0.57, 0.1, 0.1); }
+  else if (t === 'tutorial') { c.strokeStyle = 'rgba(255,250,225,.95)'; c.lineWidth = 0.05; c.beginPath(); c.arc(0, -0.08, 0.34, 0, TAU); c.stroke(); disc('#ff8fd0', -0.12, -0.02, 0.028); disc('#ff8fd0', 0.12, -0.02, 0.028); box('#15121c', -0.11, 0.42, 0.22, 0.4, 0.04); box('#8ecbff', -0.085, 0.46, 0.17, 0.3, 0.02); tri('#fff', [-0.03, 0.55], [-0.03, 0.67], [0.06, 0.61]); }
   else if (t === 'wizard') { tri('#5f3dc4', [-0.23, -0.18], [0.23, -0.18], [0.07, -0.62]); box('#5f3dc4', -0.29, -0.21, 0.58, 0.06); disc('#ffd166', 0.03, -0.32, 0.035); disc('#ffd166', -0.05, 0.13, 0.015); c.fillStyle = '#e6e6ee'; ell(c, 0, 0.12, 0.08, 0.12); c.fill(); }
+}
+
+function drawCookie(c, id, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r, r); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = '#8a5228'; dot(c, 0, 0.07, 1); c.fillStyle = '#e0a45c'; dot(c, 0, 0, 1); c.fillStyle = '#f3c98b'; dot(c, 0, 0, 0.8);
+  const box = (col, bx, by, w, h, q) => { c.fillStyle = col; rr(c, bx, by, w, h, q); c.fill(); };
+  const path = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fill(); };
+  if (id === 'pantofole') { c.fillStyle = '#c92a2a'; ell(c, -0.26, 0, 0.2, 0.45); c.fill(); ell(c, 0.26, 0, 0.2, 0.45); c.fill(); c.fillStyle = '#fff'; dot(c, -0.26, -0.22, 0.14); dot(c, 0.26, -0.22, 0.14); }
+  else if (id === 'candela') { box('#fff', -0.15, -0.15, 0.3, 0.65, 0.06); c.fillStyle = '#ff7a1a'; ell(c, 0, -0.36, 0.13, 0.22); c.fill(); }
+  else if (id === 'orecchio') { c.strokeStyle = '#a8452f'; c.lineWidth = 0.17; c.beginPath(); c.arc(0, -0.12, 0.34, Math.PI * 0.95, Math.PI * 2.2); c.quadraticCurveTo(0.12, 0.2, 0.05, 0.42); c.stroke(); c.beginPath(); c.arc(0.02, -0.08, 0.12, Math.PI, TAU); c.stroke(); }
+  else if (id === 'brivido') path('#5f3dc4', [[0.12, -0.58], [-0.36, 0.1], [-0.04, 0.1], [-0.14, 0.58], [0.36, -0.12], [0.04, -0.12]]);
+  else if (id === 'caffe') { c.strokeStyle = '#5a2f1a'; c.lineWidth = 0.11; c.beginPath(); c.arc(0.32, 0.08, 0.16, -1.4, 1.4); c.stroke(); box('#5a2f1a', -0.4, -0.16, 0.7, 0.55, 0.16); for (const q of [-0.2, 0.08]) { c.beginPath(); c.moveTo(q, -0.32); c.quadraticCurveTo(q + 0.12, -0.42, q, -0.54); c.stroke(); } }
+  else if (id === 'sacco') { c.fillStyle = '#7d5229'; ell(c, 0, 0.14, 0.45, 0.4); c.fill(); path('#7d5229', [[-0.2, -0.45], [0.2, -0.45], [0.1, -0.1], [-0.1, -0.1]]); c.fillStyle = '#f3c98b'; dot(c, 0.16, 0.2, 0.13); }
+  else if (id === 'cane') { c.fillStyle = '#5a2f1a'; ell(c, 0, 0.2, 0.3, 0.25); c.fill(); for (const [a, b] of [[-0.38, -0.05], [-0.14, -0.32], [0.14, -0.32], [0.38, -0.05]]) dot(c, a, b, 0.13); }
+  else if (id === 'latte') { path('#8ecbff', [[-0.32, -0.45], [0.32, -0.45], [0.24, 0.5], [-0.24, 0.5]]); path('#fff', [[-0.26, -0.18], [0.26, -0.18], [0.2, 0.44], [-0.2, 0.44]]); }
+  else if (id === 'seconda') { c.fillStyle = '#e5484d'; dot(c, -0.19, -0.13, 0.25); dot(c, 0.19, -0.13, 0.25); path('#e5484d', [[-0.42, -0.03], [0.42, -0.03], [0, 0.5]]); }
+  c.restore();
 }
 
 /* ───── stato ───── */
@@ -485,7 +655,7 @@ const fingers = new Set();
 
 function cycleFor(base, loop, tut) {
   const k = Math.pow(LOOP_SPEED, loop), sk = Math.sqrt(k);
-  const snore = v => Math.max(SNORE_MIN, v * sk), pause = v => Math.max(0.35, v * k);
+  const snore = v => Math.max(SNORE_MIN, v * sk), pause = (v, g = GRACE) => Math.max(g + EARLY + 0.1, v * k); // mai così corta da poterci correre sopra
   const cfg = tut ? Object.assign({}, base, TUTORIAL) : base;
   let candle = cfg.candle;
   if (!tut) {
@@ -497,63 +667,124 @@ function cycleFor(base, loop, tut) {
   return { cfg, candle, snore, pause };
 }
 function newRoom() {
-  const kind = SLEEPERS[(room - 1) % 4], loop = Math.floor((room - 1) / 4), tut = !save.learned && room === 1;
+  const kind = SLEEPERS[(room - 1) % 4], loop = Math.min(LOOPS, Math.floor((room - 1) / 4)), tut = !save.learned && room === 1;
   const spec = !save.learned && room === 1 ? firstSpec() : G && G.nextSpec && G.nextSpec.room === room ? G.nextSpec : makeSpec(room);
   const base = Object.assign({}, kind, { snore: kind.snore.map(v => v * spec.fs), pause: kind.pause.map(v => v * spec.fp) });
+  if (has('cane')) base.fake = 0.55;
   const { cfg, candle, snore, pause } = cycleFor(base, loop, tut);
+  const extra = (has('pantofole') ? 0.15 : 0) - (has('caffe') ? 0.05 : 0);
+  if (has('caffe')) cfg.run /= 1.2;
   G = {
-    cfg, tut, candle, snoreT: snore, pauseT: pause, left: 1,
+    cfg, tut, spec, candle: candle * (has('candela') ? 1.25 : 1) * (has('sacco') ? 0.75 : 1), extra, snoreT: snore, pauseT: pause, left: 1,
     p: 0, id: base.id, gold: spec.gold, close: false, state: 'play', seg: { k: 'ready', d: tut ? 0.7 : 0.9 }, t: 0, queue: [], started: false, burning: false,
-    silent: 0, grace: cfg.grace || GRACE, awarded: false, pops: [], parts: [], endT: 0, lastFake: -9, age: 0,
+    silent: 0, grace: (cfg.grace || GRACE) + extra, awarded: false, pops: [], parts: [], endT: 0, lastFake: -9, age: 0,
     sleeper: Object.assign({ i: 1, hx: 0, hy: 0, dir: 'd', wake: 0, snoring: false }, spec.person),
     place: spec.place,
-    santa: { x: 0, y: 0, m: 0, fx: -1, phase: 0 }, slots: [1], stepT: 0, shake: 0
+    santa: { x: 0, y: 0, m: 0, fx: -1, phase: 0 }, slots: [1], stepT: 0, shake: 0,
+    rng: daily ? seeded(daily + ':r' + room) : Math.random, goldNow: false, dbl: null, saveT: 0
   };
   fill();
   held = false; heldFor = 0;
   $('#panel').hidden = true;
   if (spec.gold) G.candle *= 0.92;
+  const run = save.run;   // stanza lasciata a metà: si riparte da dov'era la candela
+  if (run && run.room === room && run.left) { G.left = run.left; G.p = run.p || 0; }
   hud();
 }
-function newRun() { room = 1; pot = 0; combo = 0; shown = 0; save.run = null; persist(); newRoom(); }
+function newRun() { daily = null; room = 1; pot = 0; combo = 0; cookies = []; shown = 0; save.run = null; persist(); newRoom(); }
 function resume() {
   const run = save.run;
   if (!run) return newRun();
-  room = run.room; pot = shown = run.pot; combo = run.combo || 0;
+  room = run.room; pot = shown = run.pot; combo = run.combo || 0; cookies = (run.cookies || []).slice(); daily = run.daily || null;
   G = { nextSpec: run.spec }; newRoom();
 }
 function showTitle() {
   resume(); G.state = 'title'; $('#pot').textContent = pot;
   const run = save.run;
   const stats = save.deliveries ? `<div class="rec">${coinsText(save.coins)} · ${save.deliveries} consegne · stanza più lontana: ${save.bestRoom}</div>` : '';
-  panel(`<h2>Ronf!</h2><p>Corri solo mentre russa.</p>${stats}<div class="tap">${run ? `Tocca per continuare: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM, 'title');
+  panel(`<h2>Ronf!</h2><p>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM, 'title');
   bindFam();
   const bank = $('#bank');
   if (bank) bank.onclick = e => { e.stopPropagation(); AU.unlock(); cash(); };
 }
 const esc = v => String(v).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
-const FAM = '<button class="fam" id="shop">Negozio</button><button class="fam" id="fam">Chi dorme stanotte?</button>';
+const muteText = () => save.mute ? 'Audio: no' : 'Audio: sì';
+const FAM = '<div class="fams"><button class="fam" id="shop">Negozio</button><button class="fam" id="alb"></button><button class="fam" id="day">Sfida del giorno</button><button class="fam" id="fam">Famiglia</button><button class="fam" id="mute"></button></div>';
 function bindFam() {
-  const b = $('#fam'), n = $('#shop');
+  const b = $('#fam'), n = $('#shop'), m = $('#mute');
+  if (m) { m.textContent = muteText(); m.onclick = e => { e.stopPropagation(); save.mute = !save.mute; persist(); AU.unlock(); AU.setMute(save.mute); m.textContent = muteText(); sfx.ui(); }; }
+  const a = $('#alb'), d = $('#day');
+  if (a) { a.textContent = `Album ${albumCount()}/24`; a.hidden = !save.deliveries; a.onclick = e => { e.stopPropagation(); album(); }; }
+  if (d) { d.hidden = !save.deliveries; d.onclick = e => { e.stopPropagation(); challenge(); }; }
   if (b) b.onclick = e => { e.stopPropagation(); family(); };
   if (n) n.onclick = e => { e.stopPropagation(); shop(); };
 }
-function shop() {
+function shop(top) {
   drop();
-  panel(`<h2>Negozio</h2><p>Hai ${coinsText(save.coins)}.</p>` + COSTUMES.map(k => {
-    const mine = !k.price || save.owned[k.id], on = save.costume === k.id, miss = k.price - save.coins;
-    const label = on ? 'Addosso' : mine ? 'Indossa' : miss > 0 ? `${k.price}<small>ne mancano ${miss}</small>` : `Compra<small>${k.price} monete</small>`;
-    return `<div class="item"><canvas width="144" height="144" data-id="${k.id}"></canvas><div><b>${k.name}</b>${k.note}</div><button data-buy="${k.id}"${on || (!mine && miss > 0) ? ' disabled' : ''}>${label}</button></div>`;
-  }).join('') + '<div class="row"><button id="close">Torna a giocare</button></div>', 'family shop');
+  const row = (k, vip) => {
+    const mine = k.album ? save.owned[k.id] : !k.price || save.owned[k.id], on = vip ? mine && !save.off[k.id] : save.costume === k.id, miss = k.album ? 1 : k.price - save.coins;
+    const label = !mine ? (k.album ? `Album<small>${k.album}</small>` : miss > 0 ? `${k.price}<small>ne mancano ${miss}</small>` : `Compra<small>${k.price} monete</small>`) : vip ? (on ? 'Invitato' : 'A casa sua') : on ? 'Addosso' : 'Indossa';
+    return `<div class="item"><canvas width="144" height="144" data-id="${k.id}"></canvas><div><b>${k.name}</b>${k.note}</div><button data-buy="${k.id}"${(mine ? on && !vip : miss > 0) ? ' disabled' : ''}>${label}</button></div>`;
+  };
+  panel(`<h2>Negozio</h2><p>Hai ${coinsText(save.coins)}.</p><h3>Costumi di Babbo</h3>` + COSTUMES.map(k => row(k)).join('') +
+    '<h3>Quasi famosi: ogni tanto li trovi a dormire</h3>' + VIPS.map(k => row(k, true)).join('') + '<div class="row"><button id="close">Torna a giocare</button></div>', 'family shop');
+  $('#panel').scrollTop = top || 0;
   for (const cn of document.querySelectorAll('.shop canvas')) {
-    const c = cn.getContext('2d'); c.setTransform(175, 0, 0, 175, 72, 90); drawSanta(c, { x: 0, y: 0, m: 0, fx: 1, phase: 0, costume: cn.dataset.id }, 0);
+    const c = cn.getContext('2d'), v = VIPS.find(x => x.id === cn.dataset.id);
+    if (v) { const q = Object.assign({ i: 1, hx: 0, hy: 0, dir: 'd', wake: 0, snoring: true }, vipPerson(v)); c.setTransform(112, 0, 0, 112, 72, 66); drawPerson(c, q, 0); c.lineCap = 'round'; drawExtras(c, q); }
+    else { c.setTransform(175, 0, 0, 175, 72, 90); drawSanta(c, { x: 0, y: 0, m: 0, fx: 1, phase: 0, costume: cn.dataset.id }, 0); }
   }
   for (const btn of document.querySelectorAll('.shop [data-buy]')) btn.onclick = () => {
-    const k = COSTUMES.find(x => x.id === btn.dataset.buy);
-    if (k.price && !save.owned[k.id]) { if (save.coins < k.price) return; save.coins -= k.price; save.owned[k.id] = true; AU.unlock(); sfx.win(); }
-    save.costume = k.id; persist(); hud(); shop();
+    const id = btn.dataset.buy, vip = VIPS.find(x => x.id === id), k = vip || COSTUMES.find(x => x.id === id), y = $('#panel').scrollTop;
+    AU.unlock();
+    if (k.price && !save.owned[id]) { if (save.coins < k.price) return; save.coins -= k.price; save.owned[id] = true; if (vip) save.guest = id; sfx.win(); }
+    else if (vip) { if (save.off[id]) delete save.off[id]; else { save.off[id] = true; if (save.guest === id) save.guest = null; } sfx.ui(); }
+    if (!vip) save.costume = id;
+    persist(); hud(); shop(y);
   };
   $('#close').onclick = () => { AU.unlock(); showTitle(); };
+}
+function album() {
+  drop();
+  panel(`<h2>Album dei 24</h2><p>Consegna a un dormiente nuovo e si apre la sua casella. Ogni gruppo completo regala un costume. Sei a ${albumCount()} su 24.</p>` + ALBUM.map((r, i) => {
+    const prize = COSTUMES.find(x => x.id === r.prize).name, full = r.cells.every(c => save.album[c[0]]);
+    return `<h3>${r.row}<span>${full ? 'Vinto' : 'Premio'}: ${prize}</span></h3><div class="grid">` + r.cells.map((c, j) => save.album[c[0]] ? `<div class="cell open"><canvas width="96" height="96" data-k="${c[0]}"></canvas><b>${c[1]}</b></div>` : `<div class="cell"><i>${i * 6 + j + 1}</i><b>${c[1]}</b></div>`).join('') + '</div>';
+  }).join('') + '<div class="row"><button id="close">Torna a giocare</button></div>', 'family shop album');
+  for (const cn of document.querySelectorAll('.album canvas')) {
+    const c = cn.getContext('2d'), k = cn.dataset.k;
+    if (k === 'oro') { c.fillStyle = '#c9971f'; dot(c, 48, 51, 34); c.fillStyle = '#ffd166'; dot(c, 48, 47, 34); c.fillStyle = '#8a6a1f'; c.font = '700 40px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', 48, 49); continue; }
+    const q = Object.assign({ i: 1, hx: 0, hy: 0, dir: 'd', wake: 0, snoring: true }, sample(k));
+    if (q.kind === 'dog') { c.setTransform(-96, 0, 0, 96, 48, 48); drawDog(c, q, 0); }
+    else { c.setTransform(150, 0, 0, 150, 48, 62); if (q.bed) drawBed(c, q); drawPerson(c, q, 0); c.lineCap = 'round'; drawExtras(c, q); }
+  }
+  $('#close').onclick = () => { AU.unlock(); showTitle(); };
+}
+function challenge() {
+  drop();
+  const d = dailyState(), left = DAILY_TRIES - d.tries, on = save.run && save.run.daily;
+  const state = d.best ? `Il tuo migliore di oggi: ${d.best} punti in ${d.rooms} ${d.rooms === 1 ? 'stanza' : 'stanze'}.` : d.tries ? 'Oggi non hai ancora incassato niente.' : '';
+  panel(`<h2>Sfida del giorno</h2><p>Oggi stanze, russate e biscotti sono uguali per tutti. Hai ${DAILY_TRIES} tentativi: vale l’incasso migliore.</p>${state ? `<div class="rec" style="margin:0 0 14px">${state}</div>` : ''}` +
+    `<div class="row"><button id="go"${left > 0 && !on ? '' : ' disabled'}>${on ? 'Sfida in corso' : left > 0 ? `Gioca<small>tentativo ${d.tries + 1} di ${DAILY_TRIES}</small>` : 'Torna domani'}</button>${d.best ? '<button id="share">Manda il risultato</button>' : ''}</div><button class="fam" id="close">Indietro</button>`, 'family');
+  $('#go').onclick = startDaily;
+  $('#close').onclick = () => { AU.unlock(); showTitle(); };
+  const sh = $('#share');
+  if (sh) sh.onclick = () => {
+    const [, m, g] = d.date.split('-'), text = `Ronf! Sfida del ${g}/${m}: ${d.best} punti in ${d.rooms} ${d.rooms === 1 ? 'stanza' : 'stanze'}. Fai di meglio? https://lucasalici.github.io/ronf/`;
+    const copied = () => { sh.textContent = 'Copiato!'; };
+    try { if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard.writeText(text).then(copied, () => { sh.textContent = 'Non riesco a copiare'; }); } catch (e) { sh.textContent = 'Non riesco a copiare'; }
+  };
+}
+function startDaily() {
+  const d = dailyState(); if (d.tries >= DAILY_TRIES || (save.run && save.run.daily)) return;
+  if (save.run) save.hold = save.run;          // la partita normale aspetta
+  d.tries++; daily = d.date; room = 1; pot = shown = 0; combo = 0; cookies = [];
+  save.run = { room: 1, pot: 0, combo: 0, cookies: [], daily };
+  persist(); AU.unlock(); AU.hush(); G = {}; newRoom();
+}
+// codice di recupero: tutto il salvataggio, tranne la partita in corso
+const codeOut = () => 'RONF1.' + btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, save, { run: null, hold: null })))));
+function codeIn(text) {
+  try { const d = JSON.parse(decodeURIComponent(escape(atob(String(text).trim().replace(/^RONF1\./, ''))))); if (!d || typeof d !== 'object' || !('coins' in d)) return false; save.missions = []; load(d); persist(); return true; } catch (e) { return false; }
 }
 function family() {
   drop();
@@ -562,7 +793,15 @@ function family() {
   const manual = Object.assign({}, save.sex);
   panel('<h2>Chi dorme stanotte?</h2><p>I vostri nomi compaiono nelle prime quattro stanze. Restano su questo telefono.</p>' +
     SLEEPERS.map(sl => `<div class="who">${labels[sl.id]}<span><input data-id="${sl.id}" maxlength="12" autocomplete="off" placeholder="Nome" value="${esc(save.names[sl.id] || '')}">${sl.id === 'cane' ? `<button id="pet">${pet === 'gatto' ? 'Gatto' : 'Cane'}</button>` : `<button class="sex" data-id="${sl.id}">${sexOf(sl.id) === 'f' ? 'F' : 'M'}</button>`}</span></div>`).join('') +
-    '<div class="row"><button id="ok">Si gioca</button></div>', 'family');
+    '<div class="row"><button id="ok">Si gioca</button></div>' +
+    `<h3>Codice di recupero</h3><p style="font-size:14px;text-align:left">Conservalo: riporta monete, costumi, album e record su un altro telefono o dopo una pulizia del browser.</p><div class="code"><input id="code" readonly value="${codeOut()}"><button id="copy">Copia</button></div><div class="code"><input id="incode" autocomplete="off" placeholder="Incolla qui un codice"><button id="restore">Recupera</button></div>`, 'family');
+  $('#code').onclick = e => e.currentTarget.select();
+  $('#copy').onclick = e => { const b = e.currentTarget; $('#code').select(); try { navigator.clipboard.writeText($('#code').value).then(() => { b.textContent = 'Copiato!'; }, () => { b.textContent = 'Selezionato'; }); } catch (_) { b.textContent = 'Selezionato'; } };
+  $('#restore').onclick = e => {
+    const b = e.currentTarget, v = $('#incode').value; if (!v.trim()) return;
+    if (b.dataset.sure !== v) { b.dataset.sure = v; b.textContent = 'Sostituisco?'; return; }
+    if (codeIn(v)) { AU.unlock(); showTitle(); } else { b.textContent = 'Non valido'; b.dataset.sure = ''; }
+  };
   for (const b of document.querySelectorAll('.family .sex')) {
     const input = document.querySelector(`.family input[data-id="${b.dataset.id}"]`);
     b.onclick = () => { b.textContent = manual[b.dataset.id] = b.textContent === 'F' ? 'm' : 'f'; b.textContent = b.textContent.toUpperCase(); };
@@ -571,7 +810,7 @@ function family() {
   $('#pet').onclick = e => { pet = pet === 'cane' ? 'gatto' : 'cane'; e.currentTarget.textContent = pet === 'gatto' ? 'Gatto' : 'Cane'; };
   $('#ok').onclick = () => {
     if (pet !== save.pet) { save.pet = pet; if (save.run) save.run.spec = null; }
-    for (const i of document.querySelectorAll('.family input')) {
+    for (const i of document.querySelectorAll('.family input[data-id]')) {
       const v = i.value.trim(), id = i.dataset.id;
       if (v) save.names[id] = v; else { delete save.names[id]; delete manual[id]; }
     }
@@ -579,23 +818,25 @@ function family() {
     persist(); AU.unlock(); AU.hush(); resume();
   };
 }
-function hud() { $('#mult').textContent = 'x' + room; $('#rec').textContent = save.record; $('#coins').textContent = coinsText(save.coins); }
+function hud() { $('#mode').textContent = daily ? 'Sfida del giorno' : 'In ballo'; $('#mult').textContent = 'x' + room; $('#rec').textContent = save.record; $('#coins').textContent = coinsText(save.coins); }
 const coinsText = n => n + (n === 1 ? ' moneta' : ' monete');
 
 function fill() {
-  const c = G.cfg;
-  const pause = () => ({ k: 'pause', d: G.pauseT(rnd(c.pause)) });
-  if (c.pop && Math.random() < c.pop) G.queue.push({ k: 'snore', d: G.snoreT(0.7 + Math.random() * 0.5), pop: true }, pause());
-  else G.queue.push({ k: 'snore', d: G.snoreT(rnd(c.snore)) }, pause());
-  if (c.fake && Math.random() < c.fake) G.queue.push({ k: 'fake', d: 0.32 }, { k: 'pause', d: G.pauseT(rnd(c.pause)) * 0.7 });
+  const c = G.cfg, R = G.rng, span = ([a, b]) => a + R() * (b - a);
+  const pause = pop => ({ k: 'pause', d: G.pauseT(span(c.pause), (pop ? GRACE_POP : GRACE) + G.extra) });
+  const lucky = R() < GOLD_SNORE && G.started && !G.tut && G.state === 'play';
+  if (c.pop && R() < c.pop) G.queue.push({ k: 'snore', d: G.snoreT(0.7 + R() * 0.5), pop: true }, pause(true));
+  else G.queue.push({ k: 'snore', d: G.snoreT(span(c.snore)), gold: lucky }, pause());
+  if (c.fake && R() < c.fake) G.queue.push({ k: 'fake', d: 0.32 }, { k: 'pause', d: G.pauseT(span(c.pause), GRACE + G.extra) * 0.7 });
 }
 function nextSeg() {
   G.seg = G.queue.shift(); G.t = 0;
   if (!G.queue.length) fill();
   const s = G.seg;
   if (s.k === 'snore') {
-    G.started = true; G.awarded = false; G.silent = 0; G.grace = s.pop ? GRACE_POP : (G.cfg.grace || GRACE);
+    G.started = true; G.awarded = false; G.silent = 0; G.grace = (s.pop ? GRACE_POP : (G.cfg.grace || GRACE)) + G.extra;
     AU.snore(G.sleeper.kind, s.d, s.pop);
+    G.goldNow = !!s.gold; if (s.gold) campanelle(5, 0);
   } else if (s.k === 'fake') { G.lastFake = G.age; AU.snort(); }
 }
 
@@ -603,50 +844,104 @@ function campanelle(n, delay) { for (let i = 0; i < n; i++) { AU.tone(2093 + (i 
 function popText(text, x, y, color, size) { G.pops.push({ text, x, y, color, size: size || 0.7, t: 0 }); }
 function panel(html, kind) { const p = $('#panel'); p.className = 'panel ' + (kind || 'in'); p.innerHTML = html; p.hidden = true; void p.offsetWidth; p.hidden = false; }
 
+function missHtml(lost) {
+  const out = [], gap = save.record - lost;
+  if (lost && save.record && gap < 0) out.push(`Avevi superato il record di ${-gap} punti: bastava incassare.`);
+  else if (lost && save.record && gap <= POINTS * room * worth()) out.push('Al record mancava una stanza sola.');
+  const item = COSTUMES.map(k => [k, `il costume “${k.name}”`]).concat(VIPS.map(k => [k, 'invitare ' + k.name])).filter(x => x[0].price && !save.owned[x[0].id] && x[0].price > save.coins).sort((a, b) => a[0].price - b[0].price)[0];
+  if (item) { const n = item[0].price - save.coins; out.push(lost && n <= coinsFor(lost) ? `Incassando avevi le monete per ${item[1]}.` : `${n === 1 ? 'Ti manca' : 'Ti mancano'} ${coinsText(n)} per ${item[1]}.`); }
+  const m = save.missions.map(x => [MISSIONS.find(d => d.id === x.id), x.n]).filter(x => !x[0].top && x[1] > 0).sort((a, b) => (a[0].goal - a[1]) - (b[0].goal - b[1]))[0];
+  if (m) out.push(`Missione “${m[0].text()}”: ${m[0].goal - m[1] === 1 ? 'ne manca 1' : 'ne mancano ' + (m[0].goal - m[1])}.`);
+  if (save.deliveries && albumCount() < 24) out.push(`Album: ti mancano ${24 - albumCount()} caselle.`);
+  return out.slice(0, 2).map(x => `<div class="near">${x}</div>`).join('');
+}
 function lose(why) {
   G.state = 'lost'; G.endT = 0; held = false; AU.hush();
-  const sl = G.sleeper, lost = pot;
+  const sl = G.sleeper, lost = pot, miss = missHtml(lost), day = daily;
   const faked = why === 'wake' && G.age - G.lastFake < 0.8;
   if (why === 'wake') {
     sl.wake = 100; G.shake = 0.5;
-    if (sl.kind === 'dog') { sfx[save.pet === 'gatto' ? 'meow' : 'bark'](); popText(save.pet === 'gatto' ? 'MIAO!' : 'BAU!', 3, U * 0.3, '#ff5d6c', 1.4); } else { sfx.fail(); popText('!!', sl.hx + 1.3, sl.hy - 1.4, '#ff5d6c', 1.8); }
+    if (sl.kind === 'dog') { sfx[save.pet === 'gatto' ? 'meow' : 'bark'](); popText(save.pet === 'gatto' ? 'MIAO!' : 'BAU!', 3, U * 0.3, '#ff5d6c', 1.4); } else { sfx.fail(); popText(sl.vip ? VIPS.find(v => v.id === sl.vip).shout : '!!', sl.hx + 1.3, sl.hy - 1.4, '#ff5d6c', 1.8); }
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* niente */ }
   } else sfx.fail();
-  pot = 0; combo = 0; save.run = null; persist();
+  pot = 0; combo = 0; endRun(); G.back = !!day; G.dbl = null; if (sl.vip && sl.vip === save.guest) save.guest = null; persist(); hud();
   const tip = faked ? 'Faceva finta: aspetta la scritta RONF.' : why === 'candle' ? 'Troppa prudenza: sfrutta ogni russata fino in fondo.' : lost ? '' : 'Corri solo mentre russa.';
-  const who = `Hai svegliato ${sl.art ? sl.art + esc(sl.label.toLowerCase()) : esc(sl.label)}!`;
-  panel(`<h2>${why === 'wake' ? who : 'Candela spenta!'}</h2><p>${lost ? 'Persi ' + lost + ' punti non incassati.' : 'Nessun punto perso.'}${tip ? '<br>' + tip : ''}</p><div class="rec">Le tue ${coinsText(save.coins)} restano.</div><div class="tap">Tocca per ripartire</div>${FAM}`);
+  const who = `Hai svegliato ${sl.art ? sl.art + esc(sl.label[0].toLowerCase() + sl.label.slice(1)) : esc(sl.label)}!`;
+  panel(`<h2>${why === 'wake' ? who : 'Candela spenta!'}</h2><p>${lost ? 'Persi ' + lost + ' punti non incassati.' : 'Nessun punto perso.'}${tip ? '<br>' + tip : ''}</p>${newsHtml()}${miss}${day ? `<div class="rec" style="margin:0 0 10px">Sfida del giorno: ${DAILY_TRIES - dailyState().tries > 0 ? 'tentativi rimasti ' + (DAILY_TRIES - dailyState().tries) : 'tentativi finiti, torna domani'}.</div>` : ''}<div class="tap">${day ? 'Tocca per tornare all’inizio' : 'Tocca per ripartire'}</div>${FAM}`);
   bindFam();
 }
 function deliver() {
   G.state = 'done'; G.endT = 0; held = false; AU.hush();
-  const gain = POINTS * room, gold = !!G.gold, got = gold ? 2 : 1; pot += gain; save.learned = true;
+  const gain = POINTS * room * worth(), gold = !!G.gold, got = (gold ? 2 : 1) + (has('latte') ? 2 : 0), sl = G.sleeper; pot += gain; save.learned = true;
   combo = G.close ? combo + 1 : 0;
   const extra = BONUS * room * Math.min(combo, 5); pot += extra;
   save.coins += got; save.deliveries++; save.bestRoom = Math.max(save.bestRoom, room);
+  if (sl.vip && sl.vip === save.guest) save.guest = null;
+  stick(sl, gold);
+  track('consegne'); track('combo', combo); if (sl.kind === 'dog') track('pet'); if (gold) track('oro'); if (G.left < 0.25) track('brace');
+  if (ODD.some(x => x[1] === sl.tag)) track('strani'); if (JOBS.some(x => x[1] === sl.tag) || sl.vip) track('lavori');
   sfx.deliver(); campanelle(3 + Math.min(room, 6), 0.1); popText('+' + (gain + extra), G.santa.x, G.santa.y - 1.2, '#ffd166', 1.3);
   for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 1.5 + Math.random() * 3; G.parts.push({ x: G.santa.x, y: G.santa.y - 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, t: 0, life: 0.7 + Math.random() * 0.5, c: ['#ffd166', '#ff6b6b', '#7ee0a1', '#fff'][i % 4] }); }
   room++; hud(); $('#mult').textContent = 'x' + (room - 1);
   const spec = G.nextSpec = makeSpec(room);
-  save.run = { room, pot, combo, spec }; persist();
+  save.run = { room, pot, combo, spec, cookies: cookies.slice() }; if (daily) save.run.daily = daily;
+  const treat = (room - 1) % COOKIE_EVERY === 0 && cookies.length < COOKIE_MAX;
+  if (treat) { const R = daily ? seeded(daily + ':c' + room) : Math.random, bag = COOKIES.filter(k => !has(k.id)).map(k => k.id); save.run.offer = [0, 1, 2].map(() => bag.splice(Math.floor(R() * bag.length), 1)[0]); }
+  persist();
   const nx = SLEEPERS[(room - 1) % 4], gap = save.record - pot;
   const recLine = !save.record ? '' : gap > 0 ? `Al record mancano ${gap} punti.` : gap < 0 ? 'Sei oltre il record, ma vale solo se incassi.' : 'Sei al pari del record.';
-  const loopLine = ((room - 1) % 4 === 0 ? ' La candela dura meno.' : '') + (spec.gold ? ' <b>Stanza d\'oro: monete doppie!</b>' : '');
-  panel(`<h2>${gold ? 'Stanza d\'oro!' : 'Consegnato!'}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${recLine ? `<div class="rec">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti al sicuro</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room}, rischi ${pot}</small></button></div>`);
+  const loopLine = ((room - 1) % 4 === 0 && room <= LOOPS * 4 + 1 ? ' La candela dura meno.' : '') + (spec.gold ? ' <b>Stanza d\'oro: monete doppie!</b>' : '');
+  panel(`<h2>${gold ? 'Stanza d\'oro!' : 'Consegnato!'}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${newsHtml()}${treat ? '<div class="rec" style="margin:0 0 8px;color:#ffd166">Se continui, scegli un biscotto magico.</div>' : ''}${recLine ? `<div class="rec" style="margin:0 0 14px">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti, ${coinsText(coinsFor(pot))}</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room * worth()}, rischi ${pot}</small></button></div>`);
   const ready = () => G.state === 'done' && G.endT >= 0.45;
-  $('#cash').onclick = () => { AU.unlock(); if (ready()) cash(); };
-  $('#more').onclick = () => { AU.unlock(); if (ready()) { sfx.ui(); newRoom(); } };
+  $('#cash').onclick = () => { AU.unlock(); if (ready()) { if (pot >= DOUBLE_MIN) offer(); else cash(); } };
+  $('#more').onclick = () => { AU.unlock(); if (ready()) { sfx.ui(); if (treat) choose(); else newRoom(); } };
 }
-function cash() {
-  const won = pot || (save.run ? save.run.pot : 0), best = won > save.record, got = Math.floor(won / 100);
-  save.coins += got; save.run = null; combo = 0;
-  save.record = Math.max(save.record, won); persist(); G.state = 'cashed'; G.endT = 0; pot = 0; hud(); sfx.win(); campanelle(best ? 14 : 6, 0.2);
-  panel(`<h2>${best ? 'Nuovo record!' : 'Incassati!'}</h2><p>${won} punti al sicuro.<br><b>+${coinsText(got)}</b>, ne hai ${save.coins}.</p><div class="tap">Tocca per ripartire</div>${FAM}`);
-  bindFam();
+// Lascia o raddoppia: un'ultima russata, stesso gesto
+function offer() {
+  G.state = 'offer'; G.endT = 0;
+  panel(`<h2>Lascia o raddoppia?</h2><p>Un’ultima russata. Tieni premuto e lascia <b>proprio all’ultimo istante</b>: ${pot} punti diventano ${pot * 2}. Se sbagli ne incassi ${Math.floor(pot / 2)}.</p><div class="row"><button id="keep">Lascio<small>incasso ${pot}</small></button><button class="risk" id="dbl">Raddoppio<small>${pot * 2} o ${Math.floor(pot / 2)}</small></button></div>`);
+  const ready = () => G.state === 'offer' && G.endT >= 0.4;
+  $('#keep').onclick = () => { AU.unlock(); if (ready()) cash(); };
+  $('#dbl').onclick = () => { AU.unlock(); if (ready()) double(); };
+}
+function double() {
+  sfx.ui(); if (save.run) { save.run.dbl = true; persist(); }   // chi chiude adesso incassa la metà
+  $('#panel').hidden = true; drop(); heldFor = 0;
+  G.state = 'play'; G.dbl = { d: 1.4 + G.rng() * 1.6 }; G.seg = { k: 'ready', d: 1.1 }; G.t = 0; G.started = false; G.silent = 0; G.goldNow = false;
+}
+function updateDouble(dt) {
+  const sa = G.santa, sl = G.sleeper;
+  G.age += dt; G.t += dt;
+  if (G.t >= G.seg.d) {
+    if (G.seg.k === 'ready') { G.seg = { k: 'snore', d: G.dbl.d }; G.t = 0; G.started = true; G.silent = 0; AU.snore(sl.kind, G.dbl.d, false); }
+    else if (G.seg.k === 'snore') { G.seg = { k: 'pause', d: 99 }; G.t = 0; }
+  }
+  const safe = G.seg.k === 'snore'; sl.snoring = safe;
+  if (G.started && !safe) G.silent += dt;
+  sa.m = held && G.started ? 1 : 0;
+  if (sa.m) { heldFor += dt; sa.phase += dt * 14; }
+  if (G.started && !safe && G.silent > DOUBLE_GRACE) endDouble(false, held ? 'wake' : 'slow');
+}
+function endDouble(win, why) {
+  const base = pot;
+  if (why === 'wake') { G.sleeper.wake = 100; G.shake = 0.5; sfx.fail(); }
+  G.dblWin = win; G.dblMsg = win ? `${base} punti raddoppiati.` : `${why === 'wake' ? 'Troppo tardi' : why === 'slow' ? 'Non hai corso' : 'Troppo presto'}: resta la metà di ${base}.`;
+  cash(win ? base * 2 : Math.floor(base / 2));
+}
+function cash(over) {
+  const won = over !== undefined ? over : pot || (save.run ? save.run.pot : 0), best = won > save.record, day = daily;
+  track('lontano', room - 1); track('punti', won);
+  const got = bank(won, room - 1, day); endRun(); combo = 0;
+  persist(); AU.hush(); held = false; G.state = 'cashed'; G.endT = 0; G.back = !!day; G.dbl = null; pot = 0; hud(); if (G.dblMsg && !G.dblWin) sfx.fail(); else { sfx.win(); campanelle(best ? 14 : 6, 0.2); }
+  const head = G.dblMsg ? (G.dblWin ? 'Raddoppiato!' : 'Dimezzato!') : best ? 'Nuovo record!' : 'Incassati!';
+  panel(`<h2>${head}</h2><p>${G.dblMsg ? G.dblMsg + '<br>' : ''}${won} punti al sicuro${G.dblMsg && best ? ': nuovo record' : ''}.<br><b>+${coinsText(got)}</b>, ne hai ${save.coins}.</p>${newsHtml()}${day ? `<div class="rec" style="margin:0 0 10px">Sfida del giorno: il tuo migliore di oggi è ${dailyState().best}.</div>` : ''}<div class="tap">${day ? 'Tocca per tornare all’inizio' : 'Tocca per ripartire'}</div>${FAM}`);
+  G.dblMsg = null; bindFam();
 }
 
 function update(dt) {
+  if (G.dbl) return updateDouble(dt);
   const sa = G.santa, sl = G.sleeper;
+  G.saveT += dt; if (G.saveT > 1.5 && G.burning) checkpoint();
   G.age += dt;
   if (G.started && G.left < 0.25) { G.beat = (G.beat || 0) - dt; if (G.beat <= 0) { G.beat = 0.35 + G.left * 1.6; AU.tone(70, 0.12, { vol: 0.2, to: 45 }); AU.tone(70, 0.1, { vol: 0.14, to: 45, delay: 0.13 }); AU.tone(880, 0.05, { vol: 0.04 }); } }
   G.t += dt;
@@ -661,19 +956,21 @@ function update(dt) {
     G.p = Math.min(1, G.p + dt / G.cfg.run); sa.phase += dt * 14; G.stepT -= dt;
     if (G.stepT <= 0) { G.stepT = 0.22; sfx.step(0.6); }
     const soon = G.queue[0] && G.queue[0].k === 'snore' && G.seg.k !== 'fake' && G.seg.d - G.t <= EARLY;
-    if (!safe && !soon && G.silent > G.grace) return lose('wake');
+    if (!safe && !soon && G.silent > G.grace) return has('seconda') ? forgive() : lose('wake');
     if (G.p >= 1) return deliver();
   }
   if (G.started && (!G.tut || G.burning)) { G.left -= dt / G.candle; if (G.left <= 0) { G.left = 0; return lose('candle'); } }
 }
+function checkpoint() { G.saveT = 0; if (save.run && save.run.room === room && !G.dbl) { save.run.left = G.left; save.run.p = G.p; persist(); } }
 function release() {
   if (!held) return;
   held = false;
+  if (G && G.dbl && G.state === 'play') { if (G.started && heldFor >= 0.25) endDouble(G.seg.k === 'snore' ? G.seg.d - G.t <= DOUBLE_WIN : G.silent <= DOUBLE_GRACE, 'early'); return; }
   if (!G || G.state !== 'play' || !G.started || heldFor < 0.25 || G.awarded) return;
-  const last = G.seg.k === 'snore' ? G.seg.d - G.t <= CLOSE_CALL : G.silent <= Math.min(G.grace, GRACE);
+  const last = G.seg.k === 'snore' ? G.seg.d - G.t <= CLOSE_CALL * (has('orecchio') ? 2 : 1) : G.silent <= Math.min(G.grace, GRACE * (has('orecchio') ? 2 : 1));
   if (last) {
-    G.awarded = true; G.close = true; const b = BONUS * room; pot += b; sfx.cookie(); AU.tone(880 * Math.pow(1.122, Math.min(combo, 12)), 0.22, { vol: 0.16, delay: 0.05 });
-    popText('Per un pelo! +' + b, G.santa.x - 1, G.santa.y - 1.6, '#7ee0a1', 0.75);
+    G.awarded = true; G.close = true; const lucky = G.goldNow, b = BONUS * room * (has('brivido') ? 3 : 1) * (lucky ? 5 : 1); pot += b; if (lucky) { G.goldNow = false; save.coins += 2; campanelle(8, 0); hud(); } track('pelo'); sfx.cookie(); AU.tone(880 * Math.pow(1.122, Math.min(combo, 12)), 0.22, { vol: 0.16, delay: 0.05 });
+    popText(lucky ? 'D’oro! +' + b + ' e 2 monete' : 'Per un pelo! +' + b, G.santa.x - 1, G.santa.y - 1.6, lucky ? '#ffd166' : '#7ee0a1', lucky ? 0.66 : 0.75);
   }
 }
 
@@ -681,7 +978,7 @@ function release() {
 function layout() {
   const r = $('#stage').getBoundingClientRect(); if (r.width < 20) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  W = cv.width = dk.width = Math.round(r.width * dpr); H = cv.height = dk.height = Math.round(r.height * dpr);
+  W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); dk.width = Math.ceil(W / 3); dk.height = Math.ceil(H / 3);
   S = W / 9; U = H / S;
 }
 window.addEventListener('resize', layout);
@@ -696,30 +993,64 @@ function text(str, x, y, size, color, alpha) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
   ctx.font = `700 ${Math.round(size * S)}px Fredoka, ui-rounded, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const half = ctx.measureText(str).width / 2, px = clamp(x * S, half + 8, W - half - 8);
-  ctx.lineWidth = size * S * 0.22; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,8,28,.92)'; ctx.strokeText(str, px, y * S);
+  ctx.lineWidth = size * S * 0.22; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,8,28,.92)'; y = Math.max(y, size * 0.7); ctx.strokeText(str, px, y * S);
   ctx.fillStyle = color; ctx.fillText(str, px, y * S); ctx.restore();
 }
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => clamp(Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k), 0, 255); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+const h01 = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
+// disegna fn con una sagoma scura attorno, dentro il riquadro x,y,w,h (in unità)
+const oa = document.createElement('canvas'), ob = document.createElement('canvas');
+function outlined(c, x, y, w, h, fn, col, line, steps) {
+  const pw = Math.ceil(w * S), ph = Math.ceil(h * S);
+  for (const q of [oa, ob]) { if (q.width < pw || q.height < ph) { q.width = Math.max(q.width, pw); q.height = Math.max(q.height, ph); } }
+  const a = oa.getContext('2d'), b = ob.getContext('2d');
+  a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, oa.width, oa.height); a.setTransform(S, 0, 0, S, -x * S, -y * S); a.save(); fn(a); a.restore();
+  b.globalCompositeOperation = 'copy'; b.drawImage(oa, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, ob.width, ob.height);
+  const uw = pw / S, uh = ph / S;
+  for (let i = 0; i < steps; i++) c.drawImage(ob, 0, 0, pw, ph, x + Math.cos(i / steps * TAU) * line, y + Math.sin(i / steps * TAU) * line, uw, uh);
+  c.drawImage(oa, 0, 0, pw, ph, x, y, uw, uh);
+}
+// la stanza si disegna una volta sola e poi si riusa; si muove solo la neve
+const bg = document.createElement('canvas'); let bgPlace = null, bgW = 0, bgH = 0;
 function drawRoom(c) {
+  if (bgPlace !== G.place || bgW !== W || bgH !== H) {
+    bgPlace = G.place; bgW = bg.width = W; bgH = bg.height = H;
+    const b = bg.getContext('2d'); b.setTransform(S, 0, 0, S, 0, 0); paintRoom(b);
+  }
+  c.fillStyle = '#140c22'; c.fillRect(-1, 0, 11, U); c.drawImage(bg, 0, 0, 9, U);
+  c.save(); c.beginPath(); c.moveTo(1.76, 0.25); c.lineTo(2.84, 0.25); c.lineTo(3.12, 1.35); c.lineTo(1.48, 1.35); c.clip(); c.fillStyle = '#fff';
+  for (let i = 0; i < 18; i++) dot(c, 1.4 + ((i * 0.397 + Math.sin(clock + i) * 0.06) % 1.8), 0.25 + (i * 0.233 + clock * (0.1 + (i % 3) * 0.05)) % 1.1, 0.024 + (i % 3) * 0.008);
+  c.restore();
+}
+function paintRoom(c) {
   const pl = G.place;
-  c.fillStyle = pl.floor; c.fillRect(0, 0, 9, U);
-  c.strokeStyle = 'rgba(25,10,4,.45)'; c.lineWidth = 0.04;
-  if (pl.tiles) { for (let y = 1.8; y < U; y += 1.1) { c.beginPath(); c.moveTo(0, y); c.lineTo(9, y); c.stroke(); } for (let x = 1.1; x < 9; x += 1.1) { c.beginPath(); c.moveTo(x, 1.8); c.lineTo(x, U); c.stroke(); } }
-  else for (let y = 1.8, r = 0; y < U; y += 0.8, r++) { c.beginPath(); c.moveTo(0, y); c.lineTo(9, y); for (let x = (r % 3) * 1.1 + 0.7; x < 9; x += 3.1) { c.moveTo(x, y); c.lineTo(x, y + 0.8); } c.stroke(); }
-  c.fillStyle = pl.wall; c.fillRect(0, 0, 9, 1.8); c.fillStyle = pl.base; c.fillRect(0, 1.65, 9, 0.18);
-  c.fillStyle = '#e9e2d0'; rr(c, 1.4, 0.25, 1.8, 1.15, 0.1); c.fill(); c.fillStyle = '#a9c6ff'; c.fillRect(1.52, 0.36, 1.56, 0.93); c.fillStyle = '#e9e2d0'; c.fillRect(2.27, 0.36, 0.06, 0.93);
-  c.fillStyle = pl.rug; rr(c, 5.4, 3.4, 2.5, Math.max(1, U - 6.4), 0.25); c.fill(); c.strokeStyle = '#e0b86c'; c.lineWidth = 0.08; rr(c, 5.6, 3.6, 2.1, Math.max(0.6, U - 6.8), 0.18); c.stroke();
-  // fuori nevica
-  c.save(); c.beginPath(); c.rect(1.52, 0.36, 1.56, 0.93); c.clip();
-  c.fillStyle = '#1d2a63'; c.fillRect(1.52, 0.36, 1.56, 0.93); c.fillStyle = '#fff3c4'; dot(c, 2.75, 0.62, 0.17);
-  c.fillStyle = '#fff'; for (let i = 0; i < 16; i++) dot(c, 1.52 + ((i * 0.397 + Math.sin(clock + i) * 0.06) % 1.56), 0.36 + ((i * 0.233 + clock * (0.12 + (i % 3) * 0.05)) % 0.93), 0.025 + (i % 3) * 0.008);
-  c.restore(); c.fillStyle = '#e9e2d0'; c.fillRect(2.27, 0.36, 0.06, 0.93); c.fillRect(1.52, 0.8, 1.56, 0.05);
-  // albero
-  c.fillStyle = '#6b4226'; c.fillRect(4.35, 1.75, 0.3, 0.35);
-  c.fillStyle = '#1f7a4d'; for (const [y, w] of [[1.85, 0.85], [1.35, 0.68], [0.9, 0.5]]) { c.beginPath(); c.moveTo(4.5 - w, y); c.lineTo(4.5, y - 0.75); c.lineTo(4.5 + w, y); c.closePath(); c.fill(); }
-  c.fillStyle = '#ffd166'; dot(c, 4.5, 0.15, 0.13);
-  for (const it of pl.items) drawProp(c, it.k, it.x, U * it.y);
-  // calza
-  c.save(); c.translate(6.6, 2.0); c.scale(3, 3); c.fillStyle = '#e5484d'; c.beginPath(); c.moveTo(-0.1, -0.2); c.lineTo(0.08, -0.2); c.lineTo(0.08, 0.03); c.quadraticCurveTo(0.26, 0.06, 0.23, 0.18); c.quadraticCurveTo(0.1, 0.27, -0.1, 0.18); c.closePath(); c.fill(); c.fillStyle = '#fff'; rr(c, -0.14, -0.28, 0.26, 0.11, 0.035); c.fill(); c.restore();
+  if (pl.tiles) for (let y = 1.8, r = 0; y < U; y += 1.1, r++) for (let x = 0, k = 0; x < 9; x += 1.1, k++) { c.fillStyle = shade((r + k) % 2 ? '#6f6673' : '#8a7f86', h01(r * 7 + k) * 0.08); c.fillRect(x, y, 1.1, 1.1); c.strokeStyle = 'rgba(30,20,40,.45)'; c.lineWidth = 0.045; c.strokeRect(x, y, 1.1, 1.1); }
+  else for (let y = 1.8, r = 0; y < U; y += 0.8, r++) { let x = -((r * 1.3) % 3); while (x < 9) { const w = 2.4 + h01(r * 9 + x) * 1.4; c.fillStyle = shade(pl.floor, h01(r * 3.7 + x * 5) * 0.2 + 0.04); c.fillRect(x, y, w, 0.8); c.strokeStyle = 'rgba(40,18,8,.22)'; c.lineWidth = 0.025; for (let i = 0; i < 2; i++) { const yy = y + 0.22 + i * 0.3 + h01(x + i) * 0.08; c.beginPath(); c.moveTo(x + 0.3, yy); c.quadraticCurveTo(x + w / 2, yy + 0.1, x + w - 0.3, yy); c.stroke(); } c.strokeStyle = 'rgba(30,12,4,.55)'; c.lineWidth = 0.05; c.strokeRect(x, y, w, 0.8); x += w; } }
+  c.fillStyle = shade(pl.wall, 0.08); c.fillRect(0, 0, 9, 1.8);
+  c.fillStyle = shade(pl.wall, 0.2); for (let x = 0.3; x < 9; x += 0.75) for (let y = 0.25; y < 1.5; y += 0.5) { const xx = x + (Math.round(y * 2) % 2) * 0.37; c.beginPath(); c.moveTo(xx, y - 0.1); c.lineTo(xx + 0.07, y); c.lineTo(xx, y + 0.1); c.lineTo(xx - 0.07, y); c.fill(); }
+  c.fillStyle = '#d9c3a0'; c.fillRect(0, 1.58, 9, 0.26); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 1.84, 9, 0.12);
+  // tappeto con frange e disegno
+  const rh = Math.max(1, U - 6.4); c.fillStyle = 'rgba(0,0,0,.28)'; rr(c, 5.48, 3.52, 2.5, rh, 0.2); c.fill();
+  c.strokeStyle = '#f0dfb8'; c.lineWidth = 0.06; for (let x = 5.5; x < 7.9; x += 0.2) for (const y of [3.4, 3.4 + rh]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + (y < 4 ? -0.2 : 0.2)); c.stroke(); }
+  c.fillStyle = shade(pl.rug, 0.1); rr(c, 5.4, 3.4, 2.5, rh, 0.12); c.fill(); c.strokeStyle = '#f0c56c'; c.lineWidth = 0.09; rr(c, 5.6, 3.6, 2.1, rh - 0.4, 0.1); c.stroke();
+  for (let y = 4.4, i = 0; y < 3.2 + rh; y += 1.1, i++) { c.fillStyle = i % 2 ? '#f0c56c' : '#f4efe6'; c.beginPath(); c.moveTo(6.65, y - 0.38); c.lineTo(7.1, y); c.lineTo(6.65, y + 0.38); c.lineTo(6.2, y); c.fill(); c.fillStyle = shade(pl.rug, -0.2); dot(c, 6.65, y, 0.13); }
+  // finestra con tende
+  c.fillStyle = '#5b3a24'; rr(c, 1.25, 0.12, 2.1, 1.36, 0.08); c.fill(); const g = c.createLinearGradient(0, 0.25, 0, 1.35); g.addColorStop(0, '#16205a'); g.addColorStop(1, '#4f6bc0'); c.fillStyle = g; c.fillRect(1.4, 0.25, 1.8, 1.1);
+  c.save(); c.beginPath(); c.rect(1.4, 0.25, 1.8, 1.1); c.clip(); c.fillStyle = '#fff3c4'; dot(c, 2.8, 0.55, 0.2); c.fillStyle = '#e8eefc'; ell(c, 1.8, 1.4, 0.8, 0.25); c.fill(); ell(c, 2.9, 1.42, 0.7, 0.2); c.fill(); c.restore();
+  c.fillStyle = '#5b3a24'; c.fillRect(2.26, 0.25, 0.08, 1.1); c.fillStyle = '#c8443a'; for (const s of [-1, 1]) { const x = 2.3 + s * 1.12; c.beginPath(); c.moveTo(x, 0.08); c.lineTo(x - s * 0.55, 0.08); c.quadraticCurveTo(x - s * 0.4, 0.8, x - s * 0.05, 1.5); c.lineTo(x + s * 0.12, 1.5); c.lineTo(x + s * 0.12, 0.08); c.fill(); }
+  // albero pieno
+  outlined(c, 3.3, -0.1, 2.4, 2.7, a => { a.fillStyle = '#6b4226'; a.fillRect(4.33, 1.9, 0.34, 0.45); ['#1a6b43', '#238553', '#2f9e64'].forEach((col, i) => { const y = [2.05, 1.45, 0.92][i], w = [0.98, 0.76, 0.54][i]; a.fillStyle = col; a.beginPath(); a.moveTo(4.5, y - 0.95); for (let k = 0; k <= 4; k++) a.lineTo(4.5 + w - k * w / 2, y - (k % 2 ? 0.13 : 0)); a.fill(); }); a.fillStyle = '#ffd166'; dot(a, 4.5, 0.16, 0.16); }, '#0d2b1e', 0.045, 16);
+  for (const it of pl.items) outlined(c, it.x - 1.5, U * it.y - 1.5, 3, 2.6, a => { a.save(); a.translate(it.x, U * it.y); a.scale(1.2, 1.2); a.translate(-it.x, -U * it.y); drawProp(a, it.k, it.x, U * it.y); a.restore(); }, '#190c14', 0.05, 16);
+  outlined(c, 5.9, 0.9, 1.8, 2.1, a => { a.save(); a.translate(6.6, 2.0); a.scale(3.2, 3.2); a.fillStyle = '#e5484d'; a.beginPath(); a.moveTo(-0.1, -0.2); a.lineTo(0.08, -0.2); a.lineTo(0.08, 0.03); a.quadraticCurveTo(0.26, 0.06, 0.23, 0.18); a.quadraticCurveTo(0.1, 0.27, -0.1, 0.18); a.closePath(); a.fill(); a.fillStyle = '#ffd166'; dot(a, 0.17, 0.13, 0.045); a.fillStyle = '#fff'; rr(a, -0.14, -0.28, 0.26, 0.11, 0.035); a.fill(); a.restore(); }, '#3a0f16', 0.05, 16);
+}
+// coperta a toppe, sotto agli oggetti di chi dorme (coordinate relative alla testa)
+function quilt(c, p) {
+  const seed = p.label.length * 5 + p.label.charCodeAt(0), w = 0.19, n = 5, y0 = 0.29, h = 1.07 / n;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < n; j++) { const v = h01(seed + i * 7 + j * 3); c.fillStyle = v < 0.34 ? 'rgba(255,255,255,.2)' : v < 0.67 ? 'rgba(0,0,0,.13)' : 'rgba(255,209,102,.3)'; c.fillRect(-0.38 + i * w + 0.014, y0 + j * h + 0.014, w - 0.028, h - 0.028); }
+  c.setLineDash([0.042, 0.036]); c.lineCap = 'butt'; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.011; c.beginPath();
+  for (let i = 1; i < 4; i++) { c.moveTo(-0.38 + i * w, y0); c.lineTo(-0.38 + i * w, y0 + n * h); }
+  for (let j = 1; j < n; j++) { c.moveTo(-0.38, y0 + j * h); c.lineTo(0.38, y0 + j * h); }
+  c.stroke(); c.setLineDash([]);
 }
 function drawSleeper(c, t) {
   const sl = G.sleeper;
@@ -728,7 +1059,7 @@ function drawSleeper(c, t) {
   else { const k = sl.kind === 'kid' ? 2.4 : 2.8; c.scale(k, k); c.translate(-sl.cx, -sl.cy); }
   if (sl.bed) { c.save(); c.translate(sl.cx, sl.cy); drawBed(c, sl); c.restore(); }
   drawPerson(c, sl, t);
-  if (sl.kind !== 'dog') { c.translate(sl.cx, sl.cy); c.lineCap = 'round'; drawExtras(c, sl); }
+  if (sl.kind !== 'dog') { c.translate(sl.cx, sl.cy); quilt(c, sl); c.lineCap = 'round'; drawExtras(c, sl); }
   c.restore();
 }
 function nosePos() {
@@ -739,7 +1070,7 @@ function nosePos() {
 function drawBubble(c, t) {
   if (G.state !== 'play' && G.state !== 'title') return;
   const s = G.seg, [nx, ny] = nosePos();
-  let r = 0, wob = 0, col = '190,220,255';
+  let r = 0, wob = 0, col = s.gold ? '255,209,102' : '190,220,255';
   if (s.k === 'snore') {
     const rem = s.d - G.t, grow = 0.25 + 1.15 * Math.min(1, G.t / Math.max(0.2, (s.d - TELL) * 0.8));
     r = grow;
@@ -760,25 +1091,44 @@ function drawCandle(c, t) {
   if (G.left > 0) { const fy = bottom - h - 0.22, fl = 1 + 0.15 * Math.sin(t * 14); c.fillStyle = '#ffab2e'; ell(c, x, fy, 0.14, 0.27 * fl); c.fill(); c.fillStyle = '#ffe58a'; ell(c, x, fy + 0.07, 0.07, 0.14 * fl); c.fill(); }
 }
 function hole(c, x, y, r, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.6, `rgba(0,0,0,${a * 0.7})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+const sleepCv = document.createElement('canvas'), santaCv = document.createElement('canvas'), sil = document.createElement('canvas'); let slWho = null, slS = 0, slY = 0;
+// solo la sagoma allargata, in una tela a parte
+function contour(cv, k, x, y, w, h, fn, line, steps) {
+  const pw = Math.round(w * k), ph = Math.round(h * k), a = sil.getContext('2d');
+  sil.width = cv.width = pw; sil.height = cv.height = ph;
+  a.setTransform(pw / w, 0, 0, ph / h, -x * pw / w, -y * ph / h); fn(a);
+  a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#1d0f1c'; a.fillRect(0, 0, pw, ph);
+  const b = cv.getContext('2d'); for (let i = 0; i < steps; i++) b.drawImage(sil, Math.cos(i / steps * TAU) * line * k, Math.sin(i / steps * TAU) * line * k);
+}
 function draw(t) {
   const c = ctx, sl = G.sleeper, sa = G.santa;
   const sx = G.shake > 0 ? (Math.random() - 0.5) * G.shake * S * 0.6 : 0;
   c.setTransform(S, 0, 0, S, sx, 0);
-  drawRoom(c); drawSleeper(c, t);
-  c.save(); c.translate(sa.x, sa.y); c.scale(2.4, 2.4); c.translate(-sa.x, -sa.y); drawSanta(c, sa, t); c.restore();
+  drawRoom(c);
+  const top = sl.kind === 'dog' ? 1.7 : 2.4, tall = sl.kind === 'dog' ? 3.4 : 7.4;
+  if (slWho !== sl || slS !== S || slY !== sl.cy) { slWho = sl; slS = S; slY = sl.cy; contour(sleepCv, S, sl.cx - 2.2, sl.cy - top, 4.4, tall, a => drawSleeper(a, t), 0.055, 12); }
+  c.drawImage(sleepCv, sl.cx - 2.2, sl.cy - top, 4.4, tall); drawSleeper(c, t);
+  c.fillStyle = 'rgba(150,180,255,.10)'; c.beginPath(); c.moveTo(1.4, 1.8); c.lineTo(3.2, 1.8); c.lineTo(6.4, U); c.lineTo(1.2, U); c.fill();   // luna
+  const santa = a => { a.save(); a.translate(sa.x, sa.y); a.scale(2.6, 2.6); a.translate(-sa.x, -sa.y); drawSanta(a, sa, t); a.restore(); };
+  contour(santaCv, S / 2, sa.x - 1.3, sa.y - 1.6, 2.6, 2.6, santa, 0.06, 8);
+  c.drawImage(santaCv, sa.x - 1.3, sa.y - 1.6, 2.6, 2.6); santa(c);
   // buio
-  const d = dctx; d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
-  d.fillStyle = `rgba(6,8,32,${0.72 + 0.14 * (1 - G.left)})`; d.fillRect(0, 0, W, H);
-  d.setTransform(S, 0, 0, S, sx, 0); d.globalCompositeOperation = 'destination-out';
+  const d = dctx; d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, dk.width, dk.height);
+  d.fillStyle = `rgba(20,10,48,${0.62 + 0.14 * (1 - G.left)})`; d.fillRect(0, 0, dk.width, dk.height);
+  d.setTransform(S / 3, 0, 0, S / 3, sx / 3, 0); d.globalCompositeOperation = 'destination-out';
   hole(d, sa.x, sa.y, 3, 0.95); hole(d, sl.cx + 0.5, sl.cy + 0.6, 4.2, G.state === 'lost' ? 1 : 0.82); hole(d, 6.6, 2.1, 2, 0.7); if (G.place.items.length) hole(d, 2.4, U * 0.84, 3.2, 0.62); hole(d, 8.4, U - 1.2 - Math.min(7, U * 0.45) * G.left, 1.6, 0.7);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dk, 0, 0); c.setTransform(S, 0, 0, S, sx, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dk, 0, 0, dk.width * 3, dk.height * 3); c.setTransform(S, 0, 0, S, sx, 0);
+  c.globalCompositeOperation = 'lighter';   // luce calda di candela e lanterna
+  for (const [x, y, r, k] of [[8.4, U - 1.2 - Math.min(7, U * 0.45) * G.left, 3.4, G.state === 'title' ? 0 : 0.36 + 0.04 * Math.sin(t * 9)], [sa.x + 0.7 * sa.fx, sa.y + 0.3, 2.2, 0.28]]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,150,50,${k})`); g.addColorStop(1, 'rgba(255,150,50,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  c.globalCompositeOperation = 'source-over';
   const LUCI = ['#ff6b6b', '#ffd166', '#7ee0a1', '#8ecbff'];
   for (let i = 0; i < 15; i++) { c.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + i * 1.9)); c.fillStyle = LUCI[i % 4]; dot(c, 0.3 + i * 0.6, 1.66 + Math.sin(i * 1.3) * 0.07, 0.07); }
   for (const [x, y, k] of [[4.05, 1.0, 0], [4.8, 1.3, 1], [4.3, 1.6, 2], [4.75, 1.72, 3], [4.5, 0.75, 1]]) { c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 2 + k * 2)); c.fillStyle = LUCI[k]; dot(c, x, y, 0.08); }
   c.globalAlpha = 1;
   // un regalo per ogni consegna della serie
   const n = Math.min(10, G.state === 'done' ? room - 1 : room - 1);
-  for (let i = 0; i < n; i++) { const x = 5.0 + (i % 5) * 0.42 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
+  for (let i = 0; i < n; i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
+  if (G.state !== 'title') cookies.forEach((id, i) => drawCookie(c, id, 0.55 + i * 0.68, 2.4, 0.29));
   // Z che salgono mentre russa
   if ((G.state === 'play' || G.state === 'title') && G.seg.k === 'snore') for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1; text('z', sl.cx + 1.9 + q * 0.9, sl.cy - 0.6 - q * 1.6, 0.35 + q * 0.35, '#bcd0ff', 1 - q); }
   // allarme: silenzio o candela quasi finita
@@ -791,9 +1141,10 @@ function draw(t) {
   // strada fatta
   c.fillStyle = 'rgba(255,255,255,.14)'; rr(c, 0.5, U - 0.55, 7, 0.22, 0.11); c.fill(); if (G.p > 0.02) { c.fillStyle = '#7ee0a1'; rr(c, 0.5, U - 0.55, 7 * G.p, 0.22, 0.11); c.fill(); }
   if (G.state === 'play' || G.state === 'title') {
-    if (G.seg.k === 'snore') text({ nonno: 'RONF…', bimba: 'ronf ronf', zio: 'RON… F?', cane: save.pet === 'gatto' ? 'PRRR' : 'GRONF' }[G.id], sl.cx + 1.4, sl.cy - (sl.kind === 'dog' ? 2.3 : 2.1) + Math.sin(t * 6) * 0.05, 0.62, '#bcd0ff', 0.9);
+    if (G.seg.k === 'snore') text(G.seg.gold ? 'RONF D’ORO ×5' : { nonno: 'RONF…', bimba: 'ronf ronf', zio: 'RON… F?', cane: save.pet === 'gatto' ? 'PRRR' : 'GRONF' }[G.id], sl.cx + 1.4, sl.cy - (sl.kind === 'dog' ? 2.3 : 2.1) + Math.sin(t * 6) * 0.05, 0.62, G.seg.gold ? '#ffd166' : '#bcd0ff', G.seg.gold ? 1 : 0.9);
   }
-  text(sl.label, sl.cx + 0.3, sl.cy + (sl.kind === 'dog' ? 2.0 : 4.3), 0.55, '#ffd166');
+  if (G.state === 'play') text(sl.label, sl.cx + 0.3, sl.cy + (sl.kind === 'dog' ? 2.0 : 4.3), 0.55, '#ffd166');
+  if (G.state === 'play' && G.dbl) text(!G.started ? 'Lascia o raddoppia…' : held ? 'Lascia all’ultimo istante!' : 'Tieni premuto', 4.5, U * 0.72, 0.72, '#ffd166');
   if (G.state === 'play' && G.tut) {
     const good = G.started && G.seg.k === 'snore' && G.seg.d - G.t > TELL;
     if (good) text(held ? 'Vai!' : 'Tieni premuto', 4.5, U * 0.72, 0.95, '#7ee0a1');
@@ -807,15 +1158,47 @@ function draw(t) {
 function press() {
   AU.unlock();
   if (!G || $('#panel.family:not([hidden])')) return;
-  if (G.state === 'lost' || G.state === 'cashed') { if (G.endT > 0.35) { newRun(); held = true; } return; }
+  if (G.state === 'lost' || G.state === 'cashed') { if (G.endT > 0.35) { if (G.back) { showTitle(); skipLift = true; } else { newRun(); held = true; } } return; }
   if (G.state === 'play') { held = true; heldFor = 0; }
 }
-function start() { if (G && G.state === 'title') { AU.hush(); resume(); } }
+function start() {
+  if (!G || G.state !== 'title') return;
+  AU.hush();
+  if (save.run && save.run.offer) return choose();
+  if (!save.run) { G = { nextSpec: G.spec }; return newRun(); }   // si gioca con chi si vede nel titolo
+  resume();
+}
+// biscotto magico: si sceglie prima di entrare nella stanza
+function choose() {
+  const run = save.run; drop(); G.state = 'choose'; G.endT = 0;
+  panel('<h2>Biscotto magico</h2><p>Scegline uno. Vale fino a fine partita.</p>' + run.offer.map(id => {
+    const k = COOKIES.find(x => x.id === id);
+    return `<button class="item pick" data-id="${id}"><canvas width="128" height="128"></canvas><div><b>${k.name}</b>${k.plus}${k.minus ? `<br><i>${k.minus}</i>` : ''}</div></button>`;
+  }).join('') + (cookies.length ? `<p style="margin-top:14px">Hai già: ${cookies.map(id => COOKIES.find(x => x.id === id).name).join(', ')}.</p>` : ''), 'family');
+  for (const b of document.querySelectorAll('.pick')) {
+    drawCookie(b.querySelector('canvas').getContext('2d'), b.dataset.id, 64, 62, 54);
+    b.onclick = () => {
+      if (G.state !== 'choose' || G.endT < 0.45) return;
+      AU.unlock(); sfx.cookie(); sfx.win();
+      run.cookies = cookies.concat(b.dataset.id); delete run.offer; track('biscotti'); persist(); resume();
+    };
+  }
+}
+// app in secondo piano: la candela aspetta
+function pauseGame() { if (!G || G.state !== 'play') return; checkpoint(); G.state = 'paused'; panel('<h2>In pausa</h2><div class="tap">Tocca per riprendere</div>'); }
+function unpause() { AU.hush(); G.state = 'play'; G.seg = { k: 'ready', d: 0.8 }; G.t = 0; G.started = false; G.silent = 0; $('#panel').hidden = true; }
+function forgive() {
+  cookies = cookies.filter(x => x !== 'seconda'); if (save.run) save.run.cookies = cookies.slice(); persist();
+  drop(); AU.hush(); G.shake = 0.35; sfx.fail(); G.seg = { k: 'ready', d: 1.3 }; G.t = 0; G.started = false; G.silent = 0;
+  popText('Seconda chance!', 4.5, U * 0.6, '#ffd166', 1);
+}
 function lift(e) {
   AU.unlock();
   if (!fingers.delete(e.pointerId)) return;
-  if (!fingers.size) { if (G.state === 'title') start(); else release(); }
+  if (!fingers.size) lifted();
 }
+let skipLift = false;
+function lifted() { if (skipLift) { skipLift = false; return; } if (G.state === 'title') start(); else if (G.state === 'paused') unpause(); else release(); }
 function drop() { fingers.clear(); held = false; }
 const app = $('#app');
 app.addEventListener('pointerdown', e => {
@@ -829,17 +1212,18 @@ app.addEventListener('pointerdown', e => {
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) app.addEventListener(ev, lift);
 for (const ev of ['touchend', 'click']) app.addEventListener(ev, () => AU.unlock());
 window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.code === 'Space' && !e.repeat) { e.preventDefault(); press(); } });
-window.addEventListener('keyup', e => { if (e.target.tagName !== 'INPUT' && e.code === 'Space') { if (G.state === 'title') start(); else release(); } });
+window.addEventListener('keyup', e => { if (e.target.tagName !== 'INPUT' && e.code === 'Space') lifted(); });
 window.addEventListener('blur', drop);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); AU.hush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); AU.hush(); pauseGame(); } });
 window.addEventListener('contextmenu', e => e.preventDefault());
 
 let last = 0;
 function frame(ms) {
-  const t = ms / 1000, dt = clamp(t - last, 0, 0.05); last = t; clock = t;
-  if (G.state === 'play') update(dt);
+  const t = ms / 1000, dt = clamp(t - last, 0, 0.5); last = t; clock = t;
+  // a passi di 50 ms: anche su un telefono lento il gioco resta a tempo con l'audio
+  if (G.state === 'play') for (let rest = dt; rest > 1e-6 && G.state === 'play'; rest -= 0.05) update(Math.min(rest, 0.05));
   else if (G.state === 'title') {       // dimostrazione: il nonno russa
-    G.t += dt; if (G.t >= G.seg.d) nextSeg(); G.sleeper.snoring = G.seg.k === 'snore';
+    G.t += Math.min(dt, 0.05); if (G.t >= G.seg.d) nextSeg(); G.sleeper.snoring = G.seg.k === 'snore';
   } else { G.endT += dt; G.sleeper.snoring = false; }
   if (shown !== pot) { const step = Math.max(1, Math.abs(pot - shown) * dt * 7); shown = shown < pot ? Math.min(pot, shown + step) : Math.max(pot, shown - step); }
   $('#pot').textContent = Math.round(shown);
@@ -850,14 +1234,16 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 function boot(d) {
-  load(d && d.save); layout(); showTitle(); place();
+  load(d && d.save); settle(); layout(); showTitle(); place();
   if (window.ResizeObserver) new ResizeObserver(layout).observe($('#stage'));
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ save }));
 if (hot && hot.ready) hot.ready(boot); else boot({});
-window.__ronf = { go(n, person) { room = n; G.nextSpec = null; G.queue = []; newRoom(); if (person) Object.assign(G.sleeper, person); }, make: (seed, slot) => makePerson(seeded(seed), slot), get audio() { return AU.ctx && AU.ctx.state; }, get G() { return G; }, get pot() { return pot; }, get room() { return room; }, get held() { return held; }, save };
+// senza rete: il gioco resta in memoria sul telefono
+try { if ('serviceWorker' in navigator && !hot && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* si gioca lo stesso */ }
+window.__ronf = { setPot(v) { pot = v; }, get daily() { return daily; }, album, codeOut, offer, has, cookies(a) { cookies = a; }, loseNow: () => lose('candle'), deliverNow: () => deliver(), go(n, person) { room = n; G.nextSpec = null; G.queue = []; newRoom(); if (person) Object.assign(G.sleeper, person); }, make: (seed, slot) => makePerson(seeded(seed), slot), get audio() { return AU.ctx && AU.ctx.state; }, get G() { return G; }, get pot() { return pot; }, get room() { return room; }, get held() { return held; }, save };
 })();
 </script>
 </body>
