@@ -865,6 +865,75 @@ function missHtml(lost) {
   if (save.deliveries && albumCount() < 24) out.push(`Album: ti mancano ${24 - albumCount()} caselle.`);
   return out.slice(0, 2).map(x => `<div class="near">${x}</div>`).join('');
 }
+// --- Scheda da condividere: immagine 4:5 con il risultato della partita ---------
+const SCHEDA = (() => {
+  let btn = null, box = null, cur = null, url = null, file = null;
+  const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click'];
+  const shield = el => EVENTS.forEach(n => el.addEventListener(n, e => e.stopPropagation()));
+  const CSS = 'font:700 16px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:13px 18px;cursor:pointer;touch-action:manipulation;';
+  function mk(tag, css, txt) { const e = document.createElement(tag); e.style.cssText = css; if (txt) e.textContent = txt; return e; }
+  // con la scheda aperta la tastiera non deve arrivare al gioco
+  window.addEventListener('keydown', e => { if (!box) return; e.stopPropagation(); if (e.key === 'Escape') close(); }, true);
+  function close() { if (!box) return; box.remove(); box = null; URL.revokeObjectURL(url); }
+  function open() {
+    if (box || !cur) return;
+    const data = cur, canvas = data.draw();
+    canvas.toBlob(blob => {
+      if (!blob || box) return;
+      url = URL.createObjectURL(blob);
+      try { file = new File([blob], data.file, { type: 'image/png' }); } catch (e) { file = null; }
+      box = mk('div', 'position:fixed;inset:0;z-index:100;background:rgba(10,8,20,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;box-sizing:border-box;');
+      const img = mk('img', 'max-width:100%;min-height:0;flex:0 1 auto;border-radius:10px;-webkit-touch-callout:default;');
+      img.src = url; img.alt = data.text;
+      const row = mk('div', 'display:flex;gap:10px;flex:none;');
+      const go = mk('button', CSS + 'background:#ffd84a;color:#1a1428;');
+      const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+      go.textContent = can ? 'Condividi' : 'Salva immagine';
+      go.onclick = () => {
+        if (can) { navigator.share({ files: [file], text: data.text }).catch(() => {}); return; }
+        const a = mk('a', ''); a.href = url; a.download = data.file; document.body.appendChild(a); a.click(); a.remove();
+      };
+      const no = mk('button', CSS + 'background:#3a3550;color:#fff;', 'Chiudi'); no.onclick = close;
+      row.append(go, no); box.append(img, row); shield(box); document.body.appendChild(box);
+    }, 'image/png');
+  }
+  // data = null nasconde il pulsante; anchor = elemento a cui agganciarlo
+  function sync(data, anchor, fx, fy) {   // fx, fy: centro del pulsante, in frazioni di anchor
+    cur = data;
+    if (!data) { if (btn) btn.style.display = 'none'; return; }
+    if (!btn) {
+      btn = mk('button', CSS + 'position:fixed;z-index:50;background:#ffd84a;color:#1a1428;box-shadow:0 3px 0 rgba(0,0,0,.45);', 'Condividi');
+      btn.onclick = e => { e.preventDefault(); btn.blur(); open(); };
+      shield(btn); document.body.appendChild(btn);
+    }
+    btn.style.display = 'block';
+    const r = anchor.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+    const bw = btn.offsetWidth, bh = btn.offsetHeight, below = H - r.bottom > bh + 20;
+    const clampTo = (v, max) => Math.round(Math.max(6, Math.min(max - 6, v)));
+    btn.style.left = clampTo(below && fy > 0.5 ? (W - bw) / 2 : r.left + r.width * fx - bw / 2, W - bw) + 'px';
+    btn.style.top = clampTo(below && fy > 0.5 ? r.bottom + 10 : r.top + r.height * fy - bh / 2, H - bh) + 'px';
+  }
+  return { sync };
+})();
+function schedaRonf(title, big, label, rooms, day) {
+  const link = 'https://lucasalici.github.io/ronf/';
+  const d = day ? day.split('-') : null, sub = d ? 'Sfida del ' + d[2] + '/' + d[1] : 'Corri solo mentre russa';
+  return { file: 'ronf.png', text: 'Ronf! ' + title + ' ' + big + ' ' + label + '. Fai meglio? ' + link, draw: () => {
+    const a = document.createElement('canvas'); a.width = 1080; a.height = 1350;
+    const c = a.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#0d1233'); g.addColorStop(1, '#2a1f5c'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 70; i++) { c.globalAlpha = 0.25 + (i % 5) / 10; c.fillRect((i * 317) % 1060 + 10, (i * 191) % 640 + 10, 4, 4); } c.globalAlpha = 1;
+    // l'ultima scena di gioco, così com'è
+    const src = $('#cv'), k = Math.min(960 / src.width, 560 / src.height), w = src.width * k, h = src.height * k;
+    c.save(); c.beginPath(); c.roundRect((1080 - w) / 2, 260, w, h, 36); c.clip(); c.drawImage(src, (1080 - w) / 2, 260, w, h); c.restore();
+    c.textAlign = 'center';
+    const put = (t, y, size, col) => { let z = size; do { c.font = '700 ' + z + 'px Fredoka, system-ui, sans-serif'; z -= 2; } while (c.measureText(t).width > 980 && z > 20); c.fillStyle = col; c.fillText(t, 540, y); };
+    put('Ronf!', 140, 120, '#ffffff'); put(sub, 210, 44, '#b9c2f0');
+    put(title, 920, 60, '#ffffff'); put(String(big), 1070, 160, '#ffd166'); put(label + ' · ' + rooms + (rooms === 1 ? ' stanza' : ' stanze'), 1140, 46, '#b9c2f0');
+    put('Fai meglio?', 1235, 64, '#ffffff'); put('lucasalici.github.io/ronf', 1300, 38, '#b9c2f0');
+    return a;
+  } };
+}
 function lose(why) {
   G.state = 'lost'; G.endT = 0; held = false; AU.hush();
   const sl = G.sleeper, lost = pot, miss = missHtml(lost), day = daily;
@@ -879,6 +948,7 @@ function lose(why) {
   const who = `Hai svegliato ${sl.art ? sl.art + esc(sl.label[0].toLowerCase() + sl.label.slice(1)) : esc(sl.label)}!`;
   panel(`<h2>${why === 'wake' ? who : 'Candela spenta!'}</h2><p>${lost ? 'Persi ' + lost + ' punti non incassati.' : 'Nessun punto perso.'}${tip ? '<br>' + tip : ''}</p>${newsHtml()}${miss}${day ? `<div class="rec" style="margin:0 0 10px">Sfida del giorno: ${DAILY_TRIES - dailyState().tries > 0 ? 'tentativi rimasti ' + (DAILY_TRIES - dailyState().tries) : 'tentativi finiti, torna domani'}.</div>` : ''}<div class="tap">${day ? 'Tocca per tornare all’inizio' : 'Tocca per ripartire'}</div>${FAM}`);
   bindFam();
+  G.card = lost ? schedaRonf(why === 'wake' ? 'Ho svegliato tutto!' : 'Candela spenta!', lost, 'punti persi', room, day) : null;
 }
 function deliver() {
   G.state = 'done'; G.endT = 0; held = false; AU.hush();
@@ -946,6 +1016,7 @@ function cash(over) {
   const head = G.dblMsg ? (G.dblWin ? 'Raddoppiato!' : 'Dimezzato!') : best ? 'Nuovo record!' : 'Incassati!';
   panel(`<h2>${head}</h2><p>${G.dblMsg ? G.dblMsg + '<br>' : ''}${won} punti al sicuro${G.dblMsg && best ? ': nuovo record' : ''}.<br><b>+${coinsText(got)}</b>, ne hai ${save.coins}.</p>${newsHtml()}${day ? `<div class="rec" style="margin:0 0 10px">Sfida del giorno: il tuo migliore di oggi è ${dailyState().best}.</div>` : ''}<div class="tap">${day ? 'Tocca per tornare all’inizio' : 'Tocca per ripartire'}</div>${FAM}`);
   G.dblMsg = null; bindFam();
+  G.card = won ? schedaRonf(head, won, 'punti al sicuro', room - 1, day) : null;
 }
 
 function update(dt) {
@@ -1229,6 +1300,7 @@ window.addEventListener('contextmenu', e => e.preventDefault());
 
 let last = 0;
 function frame(ms) {
+  SCHEDA.sync((G.state === 'lost' || G.state === 'cashed') && G.endT > 0.6 && !$('#panel').hidden && !$('#panel').className.match(/family|shop|album|title/) ? G.card || null : null, $('#stage'), 0.5, 0.1);
   const t = ms / 1000, dt = clamp(t - last, 0, 0.5); last = t; clock = t;
   // a passi di 50 ms: anche su un telefono lento il gioco resta a tempo con l'audio
   if (G.state === 'play') for (let rest = dt; rest > 1e-6 && G.state === 'play'; rest -= 0.05) update(Math.min(rest, 0.05));
