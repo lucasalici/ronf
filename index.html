@@ -162,7 +162,7 @@ const COOKIES = [
   { id: 'candela', name: 'Candela della nonna', plus: 'La candela dura il 25% in più' },
   { id: 'orecchio', name: 'Orecchio fino', plus: '“Per un pelo” più facile' },
   { id: 'brivido', name: 'Brivido', plus: '“Per un pelo” vale il triplo' },
-  { id: 'caffe', name: 'Caffè', plus: 'Babbo corre il 20% in più', minus: 'Meno tempo per fermarti' },
+  { id: 'caffe', name: 'Caffè', plus: 'Corri il 20% in più', minus: 'Meno tempo per fermarti' },
   { id: 'sacco', name: 'Sacco bucato', plus: 'Consegne a punti doppi', minus: 'La candela dura il 25% in meno' },
   { id: 'cane', name: 'Animale in casa', plus: 'Consegne a punti doppi', minus: 'Tutti fanno finta di russare' },
   { id: 'latte', name: 'Latte e biscotti', plus: 'Due monete in più a consegna' },
@@ -245,10 +245,10 @@ function missionsHtml() {
 
 /* salvataggio */
 const KEY = 'ronf-v1';
-const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', pet: 'cane', missions: [], off: {}, guest: null, album: {}, daily: null, hold: null };
+const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', hero: 'babbo', pet: 'cane', missions: [], off: {}, guest: null, album: {}, daily: null, hold: null };
 function load(d) {
   try { d = d || JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
-  if (d) { save.record = +d.record || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
+  if (d) { save.record = +d.record || 0; save.hero = d.hero || 'babbo'; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
   while (save.missions.length < 3) save.missions.push(newMission());
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* si gioca lo stesso */ } }
@@ -456,7 +456,98 @@ const LOOKS = {
   spettro: { body: '#dfe6f5', arm: '#c4cde6', trim: '#ffffff', boot: '#9aa6c9', hat: '#b9a7f0' },
   dorato: { body: '#f0b429', arm: '#c98f12', trim: '#fff6d0', boot: '#8a5a0a', hat: '#f0b429' }
 };
+/* ───── chi gioca: Babbo, i tre del rientro e quelli di stagione ───── */
+const box=(c,col,x,y,w,h,r=.06)=>{c.fillStyle=col;rr(c,x,y,w,h,r);c.fill()};
+const disc=(c,col,x,y,r)=>{c.fillStyle=col;dot(c,x,y,r)};
+const oval=(c,col,x,y,rx,ry,a=0)=>{c.fillStyle=col;ell(c,x,y,rx,ry,a);c.fill()};
+const seg=(c,col,w,pts)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()};
+const F=(c,col)=>c.fillStyle=col;
+function hero(c,v){
+ const skin='#f2cba8';
+ oval(c,'rgba(0,0,10,.42)',0,.25,.27,.09);
+ const body={a:'#3b4a78',b:'#8a3fb0',c:'#e8833a'}[v], leg='#2b2b3c';
+ box(c,leg,-.13,.13,.1,.09,.03);box(c,leg,.03,.13,.1,.09,.03);
+ oval(c,v=='b'?skin:'#f4efe6',-.09,.23,.08,.05);oval(c,v=='b'?skin:(v=='a'?'#e5484d':'#f4efe6'),.09,.23,.08,.05);
+ disc(c,body,-.2,.02,.065);
+ box(c,body,-.2,-.1,.4,.31,.13);
+ if(v=='a'){F(c,'#f4efe6');c.beginPath();c.moveTo(-.09,-.09);c.lineTo(.09,-.09);c.lineTo(0,.1);c.fill();seg(c,'#e5484d',.045,[[.0,-.06],[.05,.03],[.02,.13]]);}
+ if(v=='b'){for(const[x,y]of[[-.12,-.02],[-.02,.05],[.1,-.01],[.05,.13],[-.09,.13],[.13,.1]])disc(c,'#ffd166',x,y,.016);}
+ if(v=='c'){seg(c,'#f4efe6',.018,[[-.04,-.07],[-.05,.05]]);seg(c,'#f4efe6',.018,[[.04,-.07],[.05,.05]]);box(c,'#c96a28',-.12,.08,.24,.09,.03);}
+ /* mani e oggetto */
+ disc(c,body,.2,0,.065);disc(c,skin,.245,.04,.045);disc(c,skin,-.24,.05,.045);
+ if(v=='a'){ // scarpe in mano
+   seg(c,'#d8d8e0',.012,[[.25,.05],[.29,.11]]);oval(c,'#6b3f22',.31,.15,.055,.085,-.35);oval(c,'#6b3f22',.24,.17,.05,.08,.25);}
+ if(v=='b'){ // tacco in mano
+   F(c,'#e5484d');c.beginPath();c.moveTo(.21,.07);c.quadraticCurveTo(.3,.14,.4,.12);c.lineTo(.39,.18);c.quadraticCurveTo(.27,.2,.23,.14);c.fill();seg(c,'#e5484d',.022,[[.23,.12],[.2,.22]]);}
+ if(v=='c'){ // sacchetto di cornetti
+   box(c,'#c99a66',.2,.04,.18,.17,.025);box(c,'#b7834f',.2,.04,.18,.04,.01);seg(c,'#e0a84e',.04,[[.24,.03],[.29,-.02],[.35,.03]]);}
+ /* testa */
+ const hy=-.22;
+ if(v=='b')disc(c,'#4a2718',0,hy-.02,.2);
+ if(v=='c')disc(c,body,0,hy,.215);
+ disc(c,skin,0,hy,.165);
+ if(v=='a'){F(c,'#5a3825');c.beginPath();c.arc(0,hy-.02,.175,Math.PI*1.02,Math.PI*1.98);c.fill();for(const[x,y]of[[-.09,-.19],[-.01,-.215],[.07,-.19]])disc(c,'#5a3825',x,hy+y+.03,.05);seg(c,'#5a3825',.022,[[.03,hy-.19],[.09,hy-.27]]);}
+ if(v=='b'){F(c,'#4a2718');c.beginPath();c.arc(0,hy-.02,.172,Math.PI*.98,Math.PI*2.02);c.fill();for(const[x,y,k]of[[-.13,-.1,'#ffd166'],[.06,-.16,'#8ecbff'],[.14,-.05,'#7ee0a1'],[-.03,-.13,'#ff8fd0']])box(c,k,x,hy+y,.035,.022,.005);}
+ if(v=='c'){F(c,'#2b1a10');c.beginPath();c.arc(0,hy-.04,.13,Math.PI,0);c.fill();}
+ /* occhi a mezz'asta */
+ for(const x of[-.058,.058]){disc(c,'#fff',x,hy+.005,.036);disc(c,'#2b1a10',x+.008,hy+.012,.019);F(c,skin);c.fillRect(x-.042,hy-.045,.084,.04);seg(c,'#3b2a20',.016,[[x-.038,hy-.004],[x+.038,hy-.004]]);}
+ disc(c,'rgba(234,143,143,.85)',-.11,hy+.055,.025);disc(c,'rgba(234,143,143,.85)',.11,hy+.055,.025);
+ oval(c,'#7a3a2a',.005,hy+.09,.028,.018);
+}
+
+function befana(c){
+ oval(c,'rgba(0,0,10,.42)',0,.25,.27,.09);
+ seg(c,'#b7834f',.04,[[.3,-.3],[.2,.2]]); F(c,'#e0a84e');c.beginPath();c.moveTo(.22,.1);c.lineTo(.36,.27);c.lineTo(.08,.25);c.fill();
+ oval(c,'#2b1a10',-.09,.23,.08,.05);oval(c,'#2b1a10',.09,.23,.08,.05);
+ disc(c,'#a8733f',-.22,-.03,.15);box(c,'#7a4a8f',-.2,-.1,.4,.32,.13);box(c,'#4dabf7',-.1,.06,.09,.09,.01);box(c,'#ffd166',.05,.0,.08,.08,.01);
+ disc(c,'#f2cba8',.24,.03,.048);disc(c,'#f2cba8',-.21,.05,.045);
+ disc(c,'#c4c9d8',0,-.2,.19);disc(c,'#f2cba8',0,-.19,.15);
+ F(c,'#c8443a');c.beginPath();c.arc(0,-.23,.19,Math.PI,0);c.fill();disc(c,'#c8443a',-.02,-.4,.06);disc(c,'#fff',-.07,-.33,.018);disc(c,'#fff',.08,-.3,.018);
+ for(const x of[-.06,.06]){disc(c,'#2b1a10',x,-.2,.019);c.strokeStyle='#3b3b48';c.lineWidth=.014;c.beginPath();c.arc(x,-.2,.048,0,TAU);c.stroke();}
+ oval(c,'#e6a58a',.005,-.15,.028,.045);seg(c,'#7a3a2a',.016,[[-.04,-.09],[0,-.075],[.04,-.09]]);
+}
+function ghost(c){
+ oval(c,'rgba(0,0,10,.3)',0,.27,.2,.06);
+ F(c,'#e8eefc');c.beginPath();c.moveTo(-.24,.17);c.lineTo(-.22,-.18);c.bezierCurveTo(-.22,-.5,.22,-.5,.22,-.18);c.lineTo(.24,.17);c.quadraticCurveTo(.18,.1,.12,.18);c.quadraticCurveTo(.06,.1,0,.18);c.quadraticCurveTo(-.06,.1,-.12,.18);c.quadraticCurveTo(-.18,.1,-.24,.17);c.fill();
+ disc(c,'#e8eefc',-.23,-.02,.065);disc(c,'#e8eefc',.23,-.04,.065);
+ oval(c,'#2b1a3a',-.07,-.22,.032,.048);oval(c,'#2b1a3a',.07,-.22,.032,.048);oval(c,'#2b1a3a',0,-.11,.035,.028);disc(c,'#ff8fd0',-.13,-.14,.022);disc(c,'#ff8fd0',.13,-.14,.022);
+}
+function mosquito(c){
+ oval(c,'rgba(0,0,10,.3)',0,.27,.16,.05);
+ oval(c,'rgba(190,220,255,.8)',-.22,-.2,.17,.08,.5);oval(c,'rgba(190,220,255,.8)',.22,-.2,.17,.08,-.5);
+ for(const s of[-1,1]){seg(c,'#2b2b3c',.02,[[s*.07,.08],[s*.2,.14],[s*.17,.24]]);seg(c,'#2b2b3c',.018,[[s*.06,-.36],[s*.13,-.46]]);}
+ oval(c,'#6b5a7a',0,.04,.12,.17);box(c,'#ffd166',-.1,.04,.2,.035,.01);box(c,'#ffd166',-.085,.12,.17,.03,.01);
+ disc(c,'#7d6a8f',0,-.21,.17);for(const x of[-.072,.072]){disc(c,'#fff',x,-.23,.058);disc(c,'#c92a2a',x,-.225,.028);}
+ seg(c,'#2b1a10',.028,[[0,-.14],[0,.0]]);
+}
+const HEROES = [
+  { id: 'babbo', name: 'Babbo Natale', note: 'Dicembre', months: [12], done: 'Consegnato!' },
+  { id: 'befana', name: 'La Befana', note: 'Gennaio', months: [1], done: 'Calza piena!', draw: befana },
+  { id: 'collega', name: 'Il collega', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'a') },
+  { id: 'festaiola', name: 'La festaiola', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'b') },
+  { id: 'nottambulo', name: 'Il nottambulo', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'c') },
+  { id: 'zanzara', name: 'La zanzara', note: 'Agosto', months: [8], done: 'Punto!', draw: mosquito, flies: true },
+  { id: 'fantasma', name: 'Il fantasma', note: 'Halloween', months: [10], done: 'Buh!', draw: ghost, flies: true }
+];
+const heroNow = () => HEROES.find(h => h.id === save.hero) || HEROES[0];
+function drawHero(c, h, s, t) {
+  const mv = s.m > 0, bob = h.flies ? 0.06 + Math.sin(t * 5) * 0.03 : mv ? Math.abs(Math.sin(s.phase)) * 0.04 : Math.sin(t * 2.2) * 0.008;
+  c.save(); c.translate(s.x, s.y); c.scale(s.fx, 1); c.translate(0, -bob); h.draw(c); c.restore();
+}
+function chooser() {
+  drop();
+  const month = new Date().getMonth() + 1;
+  panel('<h2>Chi gioca?</h2><p>Sono tutti sempre giocabili.</p>' + HEROES.map(h => `<div class="item"><canvas width="144" height="144" data-hero="${h.id}"></canvas><div><b>${h.name}</b>${h.note}${h.months && h.months.includes(month) ? ' · è il suo mese' : ''}</div><button data-pick="${h.id}"${heroNow() === h ? ' disabled' : ''}>${heroNow() === h ? 'In gioco' : 'Scegli'}</button></div>`).join('') + '<div class="row"><button id="close">Torna a giocare</button></div>', 'family shop');
+  for (const cn of document.querySelectorAll('canvas[data-hero]')) {
+    const c = cn.getContext('2d'), h = HEROES.find(x => x.id === cn.dataset.hero);
+    if (h.draw) { c.setTransform(150, 0, 0, 150, 72, 92); h.draw(c); }
+    else { c.setTransform(175, 0, 0, 175, 72, 90); drawSanta(c, { x: 0, y: 0, m: 0, fx: 1, phase: 0, costume: save.costume }, 0); }
+  }
+  for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => { AU.unlock(); sfx.ui(); save.hero = b.dataset.pick; persist(); showTitle(); };
+  $('#close').onclick = () => { AU.unlock(); showTitle(); };
+}
 function drawSanta(c, s, t) {
+  if (!s.costume && heroNow().draw) return drawHero(c, heroNow(), s, t);
   const who = s.costume || save.costume, col = LOOKS[who] || LOOKS.classico, plain = !['pigiama', 'sub', 'punk'].includes(who);
   const mv = s.m > 0, sw = mv ? Math.sin(s.phase) : 0, n = G.slots.filter(Boolean).length, sneak = mv && s.m <= TIPTOE;
   const bob = mv ? Math.abs(sw) * (sneak ? 0.012 : 0.04) : Math.sin(t * 2.2) * 0.008, ly = -sw * 0.03;
@@ -737,9 +828,10 @@ function showTitle() {
 }
 const esc = v => String(v).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const muteText = () => save.mute ? 'Audio: no' : 'Audio: sì';
-const FAM = '<div class="fams"><button class="fam" id="shop">Negozio</button><button class="fam" id="alb"></button><button class="fam" id="day">Sfida del giorno</button><button class="fam" id="fam">Famiglia</button><button class="fam" id="mute"></button></div>';
+const FAM = '<div class="fams"><button class="fam" id="who"></button><button class="fam" id="shop">Negozio</button><button class="fam" id="alb"></button><button class="fam" id="day">Sfida del giorno</button><button class="fam" id="fam">Famiglia</button><button class="fam" id="mute"></button></div>';
 function bindFam() {
-  const b = $('#fam'), n = $('#shop'), m = $('#mute');
+  const b = $('#fam'), n = $('#shop'), m = $('#mute'), w = $('#who');
+  if (w) { w.textContent = 'Chi gioca: ' + heroNow().name; w.onclick = e => { e.stopPropagation(); chooser(); }; }
   if (m) { m.textContent = muteText(); m.onclick = e => { e.stopPropagation(); save.mute = !save.mute; persist(); AU.unlock(); AU.setMute(save.mute); m.textContent = muteText(); sfx.ui(); }; }
   const a = $('#alb'), d = $('#day');
   if (a) { a.textContent = `Album ${albumCount()}/24`; a.hidden = !save.deliveries; a.onclick = e => { e.stopPropagation(); album(); }; }
@@ -990,7 +1082,7 @@ function deliver() {
   const nx = SLEEPERS[spec.kind], nb = bossFor(room), gap = save.record - pot;
   const recLine = !save.record ? '' : gap > 0 ? `Al record mancano ${gap} punti.` : gap < 0 ? 'Sei oltre il record, ma vale solo se incassi.' : 'Sei al pari del record.';
   const loopLine = ((room - 1) % 4 === 0 && room <= LOOPS * 4 + 1 ? ' La candela dura meno.' : '') + (spec.gold ? ' <b>Stanza d\'oro: monete doppie!</b>' : '') + (nb ? ` <b>Stanza boss, ${nb.name.toLowerCase()}: ${nb.hint}. Vale doppio.</b>` : '');
-  panel(`<h2>${gold ? 'Stanza d\'oro!' : 'Consegnato!'}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${newsHtml()}${treat ? '<div class="rec" style="margin:0 0 8px;color:#ffd166">Se continui, scegli un biscotto magico.</div>' : ''}${recLine ? `<div class="rec" style="margin:0 0 14px">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti, ${coinsText(coinsFor(pot))}</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room * worth() * (nb ? 2 : 1)}, rischi ${pot}</small></button></div>`);
+  panel(`<h2>${gold ? 'Stanza d\'oro!' : heroNow().done}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${newsHtml()}${treat ? '<div class="rec" style="margin:0 0 8px;color:#ffd166">Se continui, scegli un biscotto magico.</div>' : ''}${recLine ? `<div class="rec" style="margin:0 0 14px">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti, ${coinsText(coinsFor(pot))}</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room * worth() * (nb ? 2 : 1)}, rischi ${pot}</small></button></div>`);
   const ready = () => G.state === 'done' && G.endT >= 0.45;
   $('#cash').onclick = () => { AU.unlock(); if (ready()) { if (pot >= DOUBLE_MIN) offer(); else cash(); } };
   $('#more').onclick = () => { AU.unlock(); if (ready()) { sfx.ui(); if (treat) choose(); else newRoom(); } };
@@ -1231,7 +1323,8 @@ function draw(t) {
   c.globalAlpha = 1;
   // un regalo per ogni consegna della serie
   const n = Math.min(10, G.state === 'done' ? room - 1 : room - 1);
-  for (let i = 0; i < n; i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
+  const who = heroNow().id;
+  for (let i = 0; i < (who === 'babbo' || who === 'befana' ? n : 0); i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; if (who === 'befana') { rr(c, x - 0.1, y - 0.2, 0.17, 0.33, 0.05); c.fill(); rr(c, x - 0.1, y + 0.02, 0.28, 0.13, 0.06); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 0.12, y - 0.23, 0.21, 0.07); continue; } c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
   if (G.state !== 'title') cookies.forEach((id, i) => drawCookie(c, id, 0.55 + i * 0.68, 2.4, 0.29));
   // Z che salgono mentre russa
   if ((G.state === 'play' || G.state === 'title') && G.seg.k === 'snore') for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1; text('z', sl.cx + 1.9 + q * 0.9, sl.cy - 0.6 - q * 1.6, 0.35 + q * 0.35, '#bcd0ff', 1 - q); }
