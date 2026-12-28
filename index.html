@@ -132,6 +132,16 @@ const SLEEPERS = [
   { id: 'zio', name: 'Zio', hint: 'ogni tanto si interrompe a metà', snore: [0.9, 2.3], pause: [0.8, 1.5], run: 3.7, pop: 0.35 },
   { id: 'cane', name: 'Cane', hint: 'fa finta di ricominciare', snore: [1.3, 1.8], pause: [0.9, 1.3], run: 3.1, fake: 0.55 }
 ];
+// dopo la stanza MIX_AFTER l'ordine dei dormienti è a sorpresa e la bolla avvisa più tardi
+const MIX_AFTER = 12, LATE_TELL = 0.35;
+// ogni BOSS_EVERY stanze una stanza boss: punti doppi e 3 monete in più
+const BOSS_EVERY = 5, BOSS_COINS = 3;
+const BOSSES = [
+  { id: 'tel', name: 'Il telefono', hint: 'quando squilla, la russata sta per interrompersi' },
+  { id: 'bebe', name: 'Il neonato', hint: 'tante finte: aspetta la russata vera' },
+  { id: 'leggero', name: 'Sonno leggero', hint: 'devi fermarti prima del solito' }
+];
+const bossFor = n => n % BOSS_EVERY ? null : BOSSES[(n / BOSS_EVERY - 1) % BOSSES.length];
 const TUTORIAL = { snore: [2.6, 2.6], pause: [1.5, 1.5], run: 3.6, candle: 20, grace: 0.5 };
 
 const TAU = Math.PI * 2, TIPTOE = 0.55;
@@ -568,8 +578,9 @@ function guestFor(r) {
   return inv.length && r() < 0.35 ? pick(r, inv) : null;
 }
 function makeSpec(n) {
-  const i = (n - 1) % 4, slot = SLEEPERS[i].id, custom = n <= FAMILY_ROOMS ? save.names[slot] : null, r = daily ? seeded(daily + ':s' + n) : Math.random;
-  const spec = { room: n, place: makePlace(r), fs: 0.85 + r() * 0.3, fp: 0.85 + r() * 0.3 };
+  const r = daily ? seeded(daily + ':s' + n) : Math.random, i = n > MIX_AFTER ? Math.floor(r() * 4) : (n - 1) % 4;
+  const slot = SLEEPERS[i].id, custom = n <= FAMILY_ROOMS ? save.names[slot] : null;
+  const spec = { kind: i, room: n, place: makePlace(r), fs: 0.85 + r() * 0.3, fp: 0.85 + r() * 0.3 };
   if (slot === 'cane') spec.person = { kind: 'dog', label: custom || (save.pet === 'gatto' ? 'Gatto ' : 'Cane ') + pick(r, PETS), art: custom ? '' : 'il ', coat: pick(r, ['#c68642', '#8d6e63', '#e8d5b0', '#5d5a58', '#b5472f']) };
   else spec.person = makePerson(custom ? seeded(slot + custom) : r, slot, custom, custom ? sexOf(slot) : null);
   const vip = !custom && (slot === 'nonno' || slot === 'zio') && guestFor(r);
@@ -677,10 +688,13 @@ function cycleFor(base, loop, tut) {
   return { cfg, candle, snore, pause };
 }
 function newRoom() {
-  const kind = SLEEPERS[(room - 1) % 4], loop = Math.min(LOOPS, Math.floor((room - 1) / 4)), tut = !save.learned && room === 1;
+  const loop = Math.min(LOOPS, Math.floor((room - 1) / 4)), tut = !save.learned && room === 1;
   const spec = !save.learned && room === 1 ? firstSpec() : G && G.nextSpec && G.nextSpec.room === room ? G.nextSpec : makeSpec(room);
+  const kind = SLEEPERS[spec.kind !== undefined ? spec.kind : (room - 1) % 4], boss = bossFor(room);
   const base = Object.assign({}, kind, { snore: kind.snore.map(v => v * spec.fs), pause: kind.pause.map(v => v * spec.fp) });
+  if (room > MIX_AFTER) { base.fake = Math.max(base.fake || 0, 0.2); base.pop = Math.max(base.pop || 0, 0.15); }
   if (has('cane')) base.fake = 0.55;
+  if (boss && boss.id === 'bebe') base.fake = 0.75;
   const { cfg, candle, snore, pause } = cycleFor(base, loop, tut);
   const extra = (has('pantofole') ? 0.15 : 0) - (has('caffe') ? 0.05 : 0);
   if (has('caffe')) cfg.run /= 1.2;
@@ -691,9 +705,13 @@ function newRoom() {
     sleeper: Object.assign({ i: 1, hx: 0, hy: 0, dir: 'd', wake: 0, snoring: false }, spec.person),
     place: spec.place,
     santa: { x: 0, y: 0, m: 0, fx: -1, phase: 0 }, slots: [1], stepT: 0, shake: 0,
-    rng: daily ? seeded(daily + ':r' + room) : Math.random, goldNow: false, dbl: null, saveT: 0
+    rng: daily ? seeded(daily + ':r' + room) : Math.random, goldNow: false, dbl: null, saveT: 0,
+    boss: boss && boss.id, tell: room > MIX_AFTER ? LATE_TELL : TELL
   };
+  if (G.boss === 'tel') G.candle *= 1.15;
+  if (G.boss === 'leggero') G.grace = G.cfg.grace = GRACE * 0.72;
   fill();
+  if (boss) popText('BOSS: ' + boss.name.toUpperCase(), W / S / 2, 4.2, '#ff8a80', 0.95);
   held = false; heldFor = 0;
   $('#panel').hidden = true;
   if (spec.gold) G.candle *= 0.92;
@@ -836,6 +854,7 @@ function fill() {
   const pause = pop => ({ k: 'pause', d: G.pauseT(span(c.pause), (pop ? GRACE_POP : GRACE) + G.extra) });
   const lucky = R() < GOLD_SNORE && G.started && !G.tut && G.state === 'play';
   if (c.pop && R() < c.pop) G.queue.push({ k: 'snore', d: G.snoreT(0.7 + R() * 0.5), pop: true }, pause(true));
+  else if (G.boss === 'tel' && R() < 0.4) G.queue.push({ k: 'snore', d: G.snoreT(0.9 + R() * 0.4), pop: true, ring: true }, pause(true));
   else G.queue.push({ k: 'snore', d: G.snoreT(span(c.snore)), gold: lucky }, pause());
   if (c.fake && R() < c.fake) G.queue.push({ k: 'fake', d: 0.32 }, { k: 'pause', d: G.pauseT(span(c.pause), GRACE + G.extra) * 0.7 });
 }
@@ -952,7 +971,7 @@ function lose(why) {
 }
 function deliver() {
   G.state = 'done'; G.endT = 0; held = false; AU.hush();
-  const gain = POINTS * room * worth(), gold = !!G.gold, got = (gold ? 2 : 1) + (has('latte') ? 2 : 0), sl = G.sleeper; pot += gain; save.learned = true;
+  const gain = POINTS * room * worth() * (G.boss ? 2 : 1), gold = !!G.gold, got = (gold ? 2 : 1) + (has('latte') ? 2 : 0) + (G.boss ? BOSS_COINS : 0), sl = G.sleeper; pot += gain; save.learned = true;
   combo = G.close ? combo + 1 : 0;
   const extra = BONUS * room * Math.min(combo, 5); pot += extra;
   save.coins += got; save.deliveries++; save.bestRoom = Math.max(save.bestRoom, room);
@@ -968,10 +987,10 @@ function deliver() {
   const treat = (room - 1) % COOKIE_EVERY === 0 && cookies.length < COOKIE_MAX;
   if (treat) { const R = daily ? seeded(daily + ':c' + room) : Math.random, bag = COOKIES.filter(k => !has(k.id)).map(k => k.id); save.run.offer = [0, 1, 2].map(() => bag.splice(Math.floor(R() * bag.length), 1)[0]); }
   persist();
-  const nx = SLEEPERS[(room - 1) % 4], gap = save.record - pot;
+  const nx = SLEEPERS[spec.kind], nb = bossFor(room), gap = save.record - pot;
   const recLine = !save.record ? '' : gap > 0 ? `Al record mancano ${gap} punti.` : gap < 0 ? 'Sei oltre il record, ma vale solo se incassi.' : 'Sei al pari del record.';
-  const loopLine = ((room - 1) % 4 === 0 && room <= LOOPS * 4 + 1 ? ' La candela dura meno.' : '') + (spec.gold ? ' <b>Stanza d\'oro: monete doppie!</b>' : '');
-  panel(`<h2>${gold ? 'Stanza d\'oro!' : 'Consegnato!'}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${newsHtml()}${treat ? '<div class="rec" style="margin:0 0 8px;color:#ffd166">Se continui, scegli un biscotto magico.</div>' : ''}${recLine ? `<div class="rec" style="margin:0 0 14px">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti, ${coinsText(coinsFor(pot))}</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room * worth()}, rischi ${pot}</small></button></div>`);
+  const loopLine = ((room - 1) % 4 === 0 && room <= LOOPS * 4 + 1 ? ' La candela dura meno.' : '') + (spec.gold ? ' <b>Stanza d\'oro: monete doppie!</b>' : '') + (nb ? ` <b>Stanza boss, ${nb.name.toLowerCase()}: ${nb.hint}. Vale doppio.</b>` : '');
+  panel(`<h2>${gold ? 'Stanza d\'oro!' : 'Consegnato!'}</h2><div class="rec" style="margin:0 0 8px">+${coinsText(got)}${combo ? ' · combo x' + combo + ': +' + extra + ' punti' : ''}</div><p>Nella prossima stanza: <b>${esc(spec.person.label)}</b>, ${nx.hint}.${loopLine}</p>${newsHtml()}${treat ? '<div class="rec" style="margin:0 0 8px;color:#ffd166">Se continui, scegli un biscotto magico.</div>' : ''}${recLine ? `<div class="rec" style="margin:0 0 14px">${recLine}</div>` : ''}<div class="row"><button id="cash">Incassa<small>${pot} punti, ${coinsText(coinsFor(pot))}</small></button><button class="risk" id="more">Ancora una<small>+${POINTS * room * worth() * (nb ? 2 : 1)}, rischi ${pot}</small></button></div>`);
   const ready = () => G.state === 'done' && G.endT >= 0.45;
   $('#cash').onclick = () => { AU.unlock(); if (ready()) { if (pot >= DOUBLE_MIN) offer(); else cash(); } };
   $('#more').onclick = () => { AU.unlock(); if (ready()) { sfx.ui(); if (treat) choose(); else newRoom(); } };
@@ -1029,6 +1048,10 @@ function update(dt) {
   if (G.t >= G.seg.d) nextSeg();
   const safe = G.seg.k === 'snore';
   sl.snoring = safe;
+  if (G.seg.ring && !G.seg.rang && G.seg.d - G.t < 0.45) {
+    G.seg.rang = true; popText('DRIIIN!', sl.cx + 1.4, sl.cy - 2.6, '#ff8a80', 1);
+    for (let i = 0; i < 6; i++) AU.tone(i % 2 ? 1320 : 1760, 0.06, { vol: 0.08, delay: i * 0.06 });
+  }
   if (G.started && !safe) G.silent += dt;
   const moving = held && G.started;
   sa.m = moving ? 1 : 0;
@@ -1155,7 +1178,7 @@ function drawBubble(c, t) {
   if (s.k === 'snore') {
     const rem = s.d - G.t, grow = 0.25 + 1.15 * Math.min(1, G.t / Math.max(0.2, (s.d - TELL) * 0.8));
     r = grow;
-    const tell = Math.min(TELL, s.d * 0.45);
+    const tell = Math.min(G.tell || TELL, s.d * 0.45);
     if (!s.pop && rem < tell) { r = grow * (0.3 + 0.7 * rem / tell); col = '255,190,120'; }
     if (s.pop && rem < 0.32) { wob = Math.sin(t * 55) * 0.09; col = '255,190,120'; }
   } else if (s.k === 'fake') { r = 0.25 + 0.3 * Math.sin(Math.PI * G.t / s.d); }
