@@ -93,6 +93,7 @@ button small{display:block;font-size:13px;font-weight:500;opacity:.85}
 #more{animation:beat 1.4s ease-in-out .5s infinite}
 @keyframes beat{50%{transform:scale(1.035)}}
 @media (prefers-reduced-motion:reduce){.panel.in,#more{animation:none}}
+.panel button.zero { display: block; flex: none; pointer-events: auto; margin: 10px auto 0; padding: 6px 10px; font-size: 14px; font-weight: 500; background: none; box-shadow: none; color: #cfd4f0; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -251,7 +252,8 @@ function load(d) {
   if (d) { save.record = +d.record || 0; save.hero = d.hero || 'season'; save.turn = +d.turn || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
   while (save.missions.length < 3) save.missions.push(newMission());
 }
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* si gioca lo stesso */ } }
+let azzerato = false; // dopo «Ricomincia da zero» non si riscrive il salvataggio vecchio
+function persist() { if (azzerato) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* si gioca lo stesso */ } }
 
 /* ───── audio e disegni ripresi da Sssh, Babbo! ───── */
 // russate e fischio registrati dal vero (mp3)
@@ -828,10 +830,23 @@ function showTitle() {
   resume(); G.state = 'title'; $('#pot').textContent = pot;
   const run = save.run;
   const stats = save.deliveries ? `<div class="rec">${coinsText(save.coins)} · ${save.deliveries} consegne · stanza più lontana: ${save.bestRoom}</div>` : '';
-  panel(`<h2>Ronf!</h2><p>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM, 'title');
+  panel(`<h2>Ronf!</h2><p>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM + ZERO, 'title');
   bindFam();
+  bindZero();
   const bank = $('#bank');
   if (bank) bank.onclick = e => { e.stopPropagation(); AU.unlock(); cash(); };
+}
+const ZERO = '<button class="zero">Ricomincia da zero</button>';
+// due tocchi per confermare; resta solo la scelta dell'audio
+function bindZero() {
+  const b = $('#panel .zero'); let t = 0;
+  if (b) b.onclick = e => {
+    e.stopPropagation();
+    if (!t) { b.textContent = 'Sicuro? Perdi monete, costumi e record. Tocca ancora'; t = setTimeout(() => { t = 0; b.textContent = 'Ricomincia da zero'; }, 4000); return; }
+    azzerato = true;
+    try { localStorage.setItem(KEY, JSON.stringify({ mute: save.mute })); } catch (err) { /* niente memoria, niente da cancellare */ }
+    location.reload();
+  };
 }
 const esc = v => String(v).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const muteText = () => save.mute ? 'Audio: no' : 'Audio: sì';
@@ -1419,7 +1434,7 @@ function choose() {
   }
 }
 // app in secondo piano: la candela aspetta
-function pauseGame() { if (!G || G.state !== 'play') return; checkpoint(); G.state = 'paused'; panel('<h2>In pausa</h2><div class="tap">Tocca per riprendere</div>'); }
+function pauseGame() { if (!G || G.state !== 'play') return; checkpoint(); G.state = 'paused'; panel('<h2>In pausa</h2><div class="tap">Tocca per riprendere</div>' + ZERO); bindZero(); }
 function unpause() { AU.hush(); G.state = 'play'; G.seg = { k: 'ready', d: 0.8 }; G.t = 0; G.started = false; G.silent = 0; $('#panel').hidden = true; }
 function forgive() {
   cookies = cookies.filter(x => x !== 'seconda'); if (save.run) save.run.cookies = cookies.slice(); persist();
