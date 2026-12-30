@@ -8,6 +8,8 @@ Un gioco natalizio per smartphone, tutto sul tempismo. Fai correre Babbo Natale 
 
 **[Gioca a Ronf!](https://lucasalici.github.io/ronf/)**
 
+Versione 0.90
+
 ## Come si gioca
 
 Si gioca con un solo dito: tieni premuto per correre durante la russata. Ogni consegna riuscita fa salire il punteggio e il moltiplicatore. Dopo una consegna scegli se incassare i punti o rischiare un'altra stanza.
