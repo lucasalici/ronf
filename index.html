@@ -30,8 +30,7 @@
 <meta name="twitter:title" content="Ronf!">
 <meta name="twitter:description" content="Corri solo mentre russa. Poi incassa o rischia un'altra stanza.">
 <meta name="twitter:image" content="https://lucasalici.github.io/ronf/og-image.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:#06071a;color:#f4efe6;font-family:'Fredoka',ui-rounded,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -101,6 +100,7 @@ button small{display:block;font-size:13px;font-weight:500;opacity:.85}
 @media (prefers-reduced-motion:reduce){.panel.in,#more{animation:none}}
 .panel button.zero { display: block; flex: none; pointer-events: auto; margin: 10px auto 0; padding: 6px 10px; font-size: 14px; font-weight: 500; background: none; box-shadow: none; color: #cfd4f0; text-decoration: underline; }
 </style>
+<style>.firma{margin:10px 0 0;font-size:13px;line-height:1.4;text-align:center;flex:none}#panel .firma a{pointer-events:auto}.firma a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:8px 4px}</style>
 </head>
 <body>
 <div id="app">
@@ -872,12 +872,14 @@ function showTitle() {
   resume(); G.state = 'title'; $('#pot').textContent = pot;
   const run = save.run;
   const stats = save.deliveries ? `<div class="rec">${coinsText(save.coins)} · ${save.deliveries} consegne · stanza più lontana: ${save.bestRoom}</div>` : '';
-  panel(`<h2>Ronf!</h2><p><b>Edizione ${heroNow().ed}</b><br>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM + ZERO, 'title');
+  panel(`<h2>Ronf!</h2><p><b>Edizione ${heroNow().ed}</b><br>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM + ZERO + FIRMA, 'title');
   bindFam();
   bindZero();
+  $('#panel .firma').onclick = e => e.stopPropagation();
   const bank = $('#bank');
   if (bank) bank.onclick = e => { e.stopPropagation(); AU.unlock(); cash(); };
 }
+const FIRMA = '<p class="firma">Un progetto di <a href="https://www.lucasalici.it/">Luca Salici</a></p>';
 const ZERO = '<button class="zero">Ricomincia da zero</button>';
 // due tocchi per confermare; resta solo la scelta dell'audio
 function bindZero() {
@@ -1580,7 +1582,7 @@ function drop() { fingers.clear(); held = false; }
 const app = $('#app');
 app.addEventListener('pointerdown', e => {
   AU.unlock();
-  if (e.target.closest('button, input, label, .family')) return;
+  if (e.target.closest('button, input, label, .family, .firma')) return;
   e.preventDefault(); try { app.setPointerCapture(e.pointerId); } catch (_) { /* va bene */ }
   if (e.isPrimary) fingers.clear();
   fingers.add(e.pointerId);
