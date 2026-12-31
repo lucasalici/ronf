@@ -51,8 +51,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .item div{flex:1}.item b{display:block;font-size:17px;color:#f4efe6}
 .item button{flex:none;width:104px;padding:10px 4px;font-size:16px}
 .item button:disabled{background:#2b3168;color:#8e97c4;box-shadow:none}
-.cast{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.cast button{padding:8px 4px 10px;background:#161b42;color:#f4efe6;box-shadow:0 3px 0 #0b0e2a;font-size:16px}
+.cast{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cast button{padding:8px 4px 10px;background:#161b42;color:#f4efe6;box-shadow:0 3px 0 #0b0e2a;font-size:14px}
 .cast button.on{outline:3px solid #ffc145}
 .cast canvas{position:static;width:72px;height:72px;display:block;margin:0 auto}
 .cast b{display:block}
@@ -539,12 +539,27 @@ function bunny(c){
  disc(c,'#e87a9a',0,-.165,.024);seg(c,'#7a3a2a',.012,[[-.04,-.12],[0,-.14],[.04,-.12]]);box(c,'#fff',-.022,-.128,.044,.04,.008);
  oval(c,'#ff8fd0',.24,.07,.065,.085,.3);seg(c,'#ffd166',.018,[[.185,.05],[.295,.09]]);disc(c,'#efe6dc',.2,.03,.05);
 }
+function arlecchino(c){
+ oval(c,'rgba(0,0,10,.42)',0,.25,.27,.09);
+ oval(c,'#20242f',-.09,.23,.085,.05);oval(c,'#20242f',.09,.23,.085,.05);
+ disc(c,'#e5484d',-.21,.02,.065);disc(c,'#4dabf7',.21,0,.065);
+ c.save();rr(c,-.2,-.1,.4,.31,.13);c.clip();F(c,'#f4efe6');c.fillRect(-.2,-.1,.4,.31);
+ const col=['#e5484d','#ffd166','#2f9e5b','#4dabf7'];for(let i=-3;i<=3;i++)for(let j=-2;j<=3;j++){const x=i*.11+(j%2?.055:0),y=j*.085;F(c,col[(i+j*2+12)%4]);c.beginPath();c.moveTo(x,y-.075);c.lineTo(x+.052,y);c.lineTo(x,y+.075);c.lineTo(x-.052,y);c.fill();}
+ c.restore();
+ disc(c,'#f2cba8',.25,.04,.045);disc(c,'#f2cba8',-.25,.05,.045);seg(c,'#b7834f',.04,[[.25,.05],[.37,.17]]);
+ for(const x of[-.13,-.065,0,.065,.13])disc(c,'#fff',x,-.085,.043);
+ disc(c,'#f2cba8',0,-.22,.155);
+ oval(c,'#20242f',0,-.235,.14,.06);for(const x of[-.058,.058]){disc(c,'#fff',x,-.235,.027);disc(c,'#20242f',x+.006,-.232,.014);}
+ seg(c,'#7a3a2a',.018,[[-.045,-.135],[0,-.11],[.045,-.135]]);
+ F(c,'#20242f');c.beginPath();c.moveTo(-.25,-.31);c.quadraticCurveTo(0,-.55,.25,-.31);c.quadraticCurveTo(0,-.36,-.25,-.31);c.fill();disc(c,'#e5484d',.13,-.42,.04);
+}
 const HEROES = [
   { id: 'babbo', name: 'Babbo Natale', ed: 'Natale', months: [12], done: 'Consegnato!' },
   { id: 'collega', name: 'Il collega', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'a') },
   { id: 'festaiola', name: 'La festaiola', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'b') },
   { id: 'nottambulo', name: 'Il nottambulo', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'c') },
   { id: 'befana', name: 'La Befana', ed: 'Epifania', months: [1], done: 'Calza piena!', draw: befana },
+  { id: 'arlecchino', name: 'Arlecchino', ed: 'Carnevale', months: [2], done: 'Scherzo fatto!', draw: arlecchino },
   { id: 'coniglio', name: 'Il coniglio', ed: 'Pasqua', months: [3, 4], done: 'Uovo nascosto!', draw: bunny },
   { id: 'zanzara', name: 'La zanzara', ed: 'Estate', months: [6, 7, 8], done: 'Punto!', draw: mosquito, flies: true },
   { id: 'fantasma', name: 'Il fantasma', ed: 'Halloween', months: [10], done: 'Buh!', draw: ghost, flies: true }
@@ -561,6 +576,7 @@ const ROOMS = {
   festaiola:  { wall: '#8a3f86', floor: '#8a5a6a', rug: '#d6558f', ground: 'wood' },
   nottambulo: { wall: '#2f6b66', floor: '#8a8f99', rug: '#c96a28', ground: 'tile' },
   befana:     { wall: '#7a5a3a', floor: '#a0522d', rug: '#5b3f7a', ground: 'tile' },
+  arlecchino: { wall: '#2f4f9a', floor: '#c9a15a', rug: '#c92a5a', ground: 'tile' },
   coniglio:   { wall: '#6fb4ee', floor: '#4f9a4a', rug: '#c9a878', ground: 'grass' },
   zanzara:    { wall: '#4f9ac0', floor: '#d8d2c0', rug: '#2f9e9a', ground: 'tile' },
   fantasma:   { wall: '#4a4658', floor: '#5a5666', rug: '#5f2a6b', ground: 'stone' }
@@ -1282,6 +1298,7 @@ function paintRoom(c) {
   if (id === 'coniglio') { for (let x = 0.15; x < 9; x += 0.55) { box(c, '#f4efe6', x, 0.75, 0.3, 1.0, 0.12); } box(c, '#f4efe6', 0, 1.15, 9, 0.16, 0.02); }
   else if (id === 'fantasma' || id === 'befana') for (let y = 0.02, r = 0; y < 1.5; y += 0.4, r++) for (let x = -(r % 2) * 0.45; x < 9; x += 0.9) box(c, shade(pl.wall, h01(r * 11 + x) * 0.2), x + 0.03, y + 0.03, 0.84, 0.34, 0.05);
   else if (id === 'nottambulo' || id === 'zanzara') for (let y = 0.05; y < 1.5; y += 0.38) for (let x = 0.03; x < 9; x += 0.38) box(c, shade(pl.wall, 0.16), x, y, 0.33, 0.33, 0.04);
+  else if (id === 'arlecchino') for (let x = -0.2, i = 0; x < 9; x += 0.6, i++) { F(c, ['#e5484d', '#ffd166', '#2f9e5b'][i % 3]); c.beginPath(); c.moveTo(x + 0.3, 0.05); c.lineTo(x + 0.58, 0.8); c.lineTo(x + 0.3, 1.55); c.lineTo(x + 0.02, 0.8); c.fill(); }
   else if (id === 'collega') for (let x = 0.25; x < 9; x += 0.55) box(c, shade(pl.wall, 0.14), x, 0, 0.12, 1.58, 0.01);
   else if (id === 'festaiola') for (let i = 0; i < 34; i++) disc(c, ['#ffd166', '#8ecbff', '#ff8fd0', '#f4efe6'][i % 4], h01(i + 3) * 9, 0.15 + h01(i + 70) * 1.3, 0.06);
   else c.fillStyle = shade(pl.wall, 0.2), [0].forEach(() => { for (let x = 0.3; x < 9; x += 0.75) for (let y = 0.25; y < 1.5; y += 0.5) { const xx = x + (Math.round(y * 2) % 2) * 0.37; c.beginPath(); c.moveTo(xx, y - 0.1); c.lineTo(xx + 0.07, y); c.lineTo(xx, y + 0.1); c.lineTo(xx - 0.07, y); c.fill(); } });
@@ -1328,6 +1345,11 @@ function roomFurniture(c, id) {
     shadow(1.9); for (const x of [-1.45, 1.25]) seg(c, '#6b4226', 0.17, [[x, 0], [x, 1.15]]); box(c, '#c99a66', -1.8, -0.35, 3.4, 0.6, 0.18);
     box(c, '#b7834f', -1.45, -0.85, 1.55, 0.55, 0.05); F(c, '#ffd166'); c.beginPath(); c.moveTo(-1.1, -0.75); c.lineTo(-0.2, -0.6); c.lineTo(-1.0, -0.4); c.fill(); for (const [x, y] of [[-0.9, -0.62], [-0.65, -0.6]]) disc(c, '#c92a2a', x, y, 0.08);
     box(c, '#8ecbff', 0.45, -0.95, 0.4, 0.65, 0.08); box(c, '#f4efe6', 1.0, -0.65, 0.4, 0.35, 0.1);
+  } else if (id === 'arlecchino') {   // il baule dei costumi
+    shadow(2); oval(c, '#e5484d', -0.9, -0.15, 0.55, 0.4, -0.3); oval(c, '#2f9e5b', -0.2, -0.3, 0.6, 0.4, 0.2); seg(c, '#ffd166', 0.16, [[0.3, -0.1], [0.9, 0.3], [0.8, 0.9]]);
+    box(c, '#8a5a3a', -1.7, 0.0, 2.3, 1.15, 0.12); box(c, '#c9a15a', -1.7, 0.3, 2.3, 0.16, 0.02); box(c, '#ffd166', -0.72, 0.25, 0.3, 0.32, 0.05);
+    F(c, '#4dabf7'); c.beginPath(); c.moveTo(1.15, 1.1); c.lineTo(1.6, -0.15); c.lineTo(2.05, 1.1); c.fill(); disc(c, '#ff8fd0', 1.6, -0.15, 0.15);
+    for (let i = 0; i < 24; i++) disc(c, ['#e5484d', '#ffd166', '#8ecbff', '#7ee0a1'][i % 4], h01(i + 11) * 4.2 - 2.1, 1.15 + h01(i + 41) * 0.4, 0.06);
   } else if (id === 'befana') {   // la stufa a legna e il sacco di carbone
     shadow(1.9); box(c, '#3b3b48', -1.3, -1.9, 0.35, 1.2, 0.05); box(c, '#4a4a58', -1.7, -0.75, 2.0, 1.85, 0.2); box(c, '#2b2b36', -1.82, -0.92, 2.24, 0.25, 0.08); box(c, '#ffab2e', -1.3, -0.15, 1.2, 0.7, 0.12); for (const x of [-1.0, -0.65, -0.35]) seg(c, '#2b2b36', 0.08, [[x, -0.15], [x, 0.55]]);
     oval(c, '#8a6a42', 1.3, 0.55, 0.75, 0.68); box(c, '#6b4a2a', 1.0, -0.25, 0.6, 0.3, 0.1); for (const [x, y] of [[1.0, -0.25], [1.35, -0.34], [1.65, -0.2], [2.05, 1.05]]) disc(c, '#20202a', x, y, 0.2);
@@ -1353,6 +1375,8 @@ function roomPiece(c, th) {
   } else if (th === 'collega') {   // l'orologio che segna le 4
     disc(c, '#c9a15a', 4.5, 0.9, 0.62); disc(c, '#f4efe6', 4.5, 0.9, 0.5); for (let i = 0; i < 12; i++) disc(c, '#3b2a20', 4.5 + Math.sin(i / 12 * TAU) * 0.4, 0.9 - Math.cos(i / 12 * TAU) * 0.4, 0.025);
     seg(c, '#1d0f1c', 0.08, [[4.5, 0.9], [4.74, 1.04]]); seg(c, '#1d0f1c', 0.05, [[4.5, 0.9], [4.5, 0.54]]);
+  } else if (th === 'arlecchino') {   // i palloncini
+    [['#e5484d', 3.9, 0.75], ['#ffd166', 4.5, 0.45], ['#8ecbff', 5.1, 0.8]].forEach(([col, x, y]) => { seg(c, '#f4efe6', 0.03, [[x, y + 0.45], [4.5, 2.1]]); oval(c, col, x, y, 0.34, 0.45); disc(c, '#fff', x - 0.1, y - 0.15, 0.07); });
   } else if (th === 'befana') {   // le calze appese
     seg(c, '#d8b27a', 0.05, [[3.4, 0.35], [4.5, 0.6], [5.6, 0.35]]);
     [['#4dabf7', 3.75, 0.48], ['#ffd166', 4.5, 0.62], ['#69db7c', 5.25, 0.46]].forEach(([col, x, y]) => { box(c, col, x - 0.17, y, 0.3, 0.75, 0.08); box(c, col, x - 0.17, y + 0.52, 0.52, 0.27, 0.13); box(c, '#fff', x - 0.2, y - 0.05, 0.36, 0.16, 0.05); });
@@ -1378,6 +1402,8 @@ function roomGoal(c, th) {
     F(c, '#8a5a3a'); c.beginPath(); c.moveTo(6.08, 0.2); c.lineTo(7.15, 0.28); c.lineTo(7.15, 1.84); c.lineTo(6.08, 1.9); c.fill(); disc(c, '#ffd166', 6.98, 1.08, 0.08);
   } else if (th === 'zanzara') {   // la lampada accesa
     box(c, '#c9a15a', 6.75, 1.0, 0.14, 0.9); box(c, '#c9a15a', 6.45, 1.82, 0.74, 0.16, 0.07); F(c, '#ffe8a3'); c.beginPath(); c.moveTo(6.45, 0.35); c.lineTo(7.19, 0.35); c.lineTo(7.45, 1.1); c.lineTo(6.19, 1.1); c.fill();
+  } else if (th === 'arlecchino') {   // la maschera appesa
+    box(c, '#c9a15a', 6.15, 0.2, 1.4, 1.5, 0.15); box(c, '#f4efe6', 6.3, 0.35, 1.1, 1.2, 0.08); oval(c, '#20242f', 6.85, 0.9, 0.5, 0.28); disc(c, '#f4efe6', 6.65, 0.88, 0.11); disc(c, '#f4efe6', 7.05, 0.88, 0.11); seg(c, '#e5484d', 0.08, [[6.35, 0.85], [6.2, 1.5]]);
   } else if (th === 'coniglio') {   // il grande uovo di cioccolato
     oval(c, '#7a4a2a', 6.85, 1.0, 0.6, 0.85); seg(c, '#ffd166', 0.14, [[6.3, 1.05], [7.4, 1.05]]); oval(c, '#ff6b6b', 6.62, 1.05, 0.22, 0.13, 0.5); oval(c, '#ff6b6b', 7.08, 1.05, 0.22, 0.13, -0.5); disc(c, '#ff6b6b', 6.85, 1.05, 0.1);
   } else {   // il ritratto del bisnonno
@@ -1471,13 +1497,14 @@ function draw(t) {
     const x = (i * 2.7 + t * (0.5 + i * 0.12)) % 10 - 0.5, y = 2.2 + i * 0.5 + Math.sin(t * 2 + i * 2) * 0.3, w = Math.sin(t * 9 + i) * 0.14;
     seg(c, '#0d0716', 0.11, [[x - 0.36, y - w], [x - 0.14, y - 0.06], [x, y + 0.04], [x + 0.14, y - 0.06], [x + 0.36, y - w]]); disc(c, '#0d0716', x, y, 0.09);
   }
+  if (th1 === 'arlecchino') for (let i = 0; i < 36; i++) disc(c, LUCI[i % 4], (i * 1.73) % 9 + Math.sin(t + i) * 0.15, 1.9 + (i * 0.91 + t * (0.5 + (i % 3) * 0.2)) % (U - 2.5), 0.055);
   if (th1 === 'coniglio') for (let i = 0; i < 15; i++) { const x = 0.3 + i * 0.6, y = 1.7 + Math.sin(i * 1.3) * 0.07; oval(c, LUCI[i % 4], x, y, 0.14, 0.2); seg(c, "#fff", 0.04, [[x - 0.11, y], [x + 0.11, y]]); }   // festone di uova
   if (th1 === 'zanzara') for (let i = 0; i < 7; i++) { c.globalAlpha = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.3 + i)); disc(c, '#d8ff7a', 0.6 + (i * 1.37) % 7.6 + Math.sin(t * 0.7 + i) * 0.3, 2.3 + (i * 1.9) % 7 + Math.cos(t * 0.9 + i) * 0.2, 0.06); }   // lucciole
   c.globalAlpha = 1;
   // un regalo per ogni consegna della serie
   const n = Math.min(10, G.state === 'done' ? room - 1 : room - 1);
   const who = heroNow().id;
-  for (let i = 0; i < (['babbo', 'befana', 'coniglio', 'fantasma'].includes(who) ? n : 0); i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; if (who === 'coniglio') { oval(c, LUCI[i % 4], x, y, 0.13, 0.18); seg(c, '#fff', 0.035, [[x - 0.11, y], [x + 0.11, y]]); continue; } if (who === 'fantasma') { oval(c, '#f08f3f', x, y + 0.02, 0.17, 0.14); c.fillStyle = '#3f7a3a'; c.fillRect(x - 0.025, y - 0.19, 0.05, 0.08); continue; } if (who === 'befana') { rr(c, x - 0.1, y - 0.2, 0.17, 0.33, 0.05); c.fill(); rr(c, x - 0.1, y + 0.02, 0.28, 0.13, 0.06); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 0.12, y - 0.23, 0.21, 0.07); continue; } c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
+  for (let i = 0; i < (['babbo', 'befana', 'coniglio', 'fantasma', 'arlecchino'].includes(who) ? n : 0); i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; if (who === 'arlecchino') { seg(c, LUCI[(i + 1) % 4], 0.03, [[x, y], [x - 0.05, y + 0.22]]); oval(c, LUCI[i % 4], x, y - 0.05, 0.13, 0.17); continue; } if (who === 'coniglio') { oval(c, LUCI[i % 4], x, y, 0.13, 0.18); seg(c, '#fff', 0.035, [[x - 0.11, y], [x + 0.11, y]]); continue; } if (who === 'fantasma') { oval(c, '#f08f3f', x, y + 0.02, 0.17, 0.14); c.fillStyle = '#3f7a3a'; c.fillRect(x - 0.025, y - 0.19, 0.05, 0.08); continue; } if (who === 'befana') { rr(c, x - 0.1, y - 0.2, 0.17, 0.33, 0.05); c.fill(); rr(c, x - 0.1, y + 0.02, 0.28, 0.13, 0.06); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 0.12, y - 0.23, 0.21, 0.07); continue; } c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
   if (G.state !== 'title') cookies.forEach((id, i) => drawCookie(c, id, 0.55 + i * 0.68, 2.4, 0.29));
   // Z che salgono mentre russa
   if ((G.state === 'play' || G.state === 'title') && G.seg.k === 'snore') for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1; text('z', sl.cx + 1.9 + q * 0.9, sl.cy - 0.6 - q * 1.6, 0.35 + q * 0.35, '#bcd0ff', 1 - q); }

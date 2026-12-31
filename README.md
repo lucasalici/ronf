@@ -18,7 +18,7 @@ I personaggi addormentati hanno ritmi e comportamenti diversi, e la difficoltà 
 
 ## Le edizioni
 
-Il personaggio scelto decide l'edizione: Babbo Natale (Natale), il collega, la festaiola o il nottambulo (Rientro alle 4), la Befana (Epifania), il coniglio (Pasqua), la zanzara (Estate), il fantasma (Halloween).
+Il personaggio scelto decide l'edizione: Babbo Natale (Natale), il collega, la festaiola o il nottambulo (Rientro alle 4), la Befana (Epifania), Arlecchino (Carnevale), il coniglio (Pasqua), la zanzara (Estate), il fantasma (Halloween).
 
 ## Com'è fatto
 
