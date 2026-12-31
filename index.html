@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ronf!</title>
-<meta name="claude:search" content="Ronf! è un gioco natalizio per smartphone, in italiano. Tieni premuto per far correre Babbo Natale mentre chi dorme russa e lascia prima del silenzio. Dopo ogni consegna scegli se incassare i punti o rischiare un'altra stanza. Gioco di tempismo e azzardo con un solo dito.">
-<meta name="description" content="Gioco natalizio per smartphone: corri solo mentre russa.">
+<meta name="claude:search" content="Ronf! è un gioco per smartphone, in italiano. Scegli il personaggio e l'edizione, poi tieni premuto per farlo correre mentre chi dorme russa e lascia prima del silenzio. Dopo ogni consegna scegli se incassare i punti o rischiare un'altra stanza. Gioco di tempismo e azzardo con un solo dito.">
+<meta name="description" content="Gioco per smartphone: corri solo mentre russa.">
 <meta name="theme-color" content="#0b0d24">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
@@ -22,7 +22,7 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ronf!, gioco natalizio per smartphone: Babbo Natale corre in una stanza mentre qualcuno dorme">
+<meta property="og:image:alt" content="Ronf!, gioco per smartphone: Babbo Natale, uno dei personaggi, corre in una stanza mentre qualcuno dorme">
 <meta property="og:locale" content="it_IT">
 <meta property="og:site_name" content="Luca Salici">
 <link rel="canonical" href="https://lucasalici.github.io/ronf/">
@@ -51,6 +51,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .item div{flex:1}.item b{display:block;font-size:17px;color:#f4efe6}
 .item button{flex:none;width:104px;padding:10px 4px;font-size:16px}
 .item button:disabled{background:#2b3168;color:#8e97c4;box-shadow:none}
+.cast{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cast button{padding:8px 4px 10px;background:#161b42;color:#f4efe6;box-shadow:0 3px 0 #0b0e2a;font-size:16px}
+.cast button.on{outline:3px solid #ffc145}
+.cast canvas{position:static;width:72px;height:72px;display:block;margin:0 auto}
+.cast b{display:block}
+.cast small{color:#a9b0d6;font-size:12px}
 .item.pick{width:100%;color:#cfd4f0;font:500 14px 'Fredoka',ui-rounded,system-ui,sans-serif;box-shadow:0 3px 0 #0b0e2a;padding:12px 10px}
 .item.pick i{font-style:normal;color:#ff9a8a}
 .panel h3{margin:14px 0 8px;text-align:left;font-size:17px;color:#cfd4f0;font-weight:600}
@@ -246,10 +252,10 @@ function missionsHtml() {
 
 /* salvataggio */
 const KEY = 'ronf-v1';
-const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', hero: 'season', turn: 0, pet: 'cane', missions: [], off: {}, guest: null, album: {}, daily: null, hold: null };
+const save = { record: 0, learned: false, mute: false, names: {}, sex: {}, coins: 0, deliveries: 0, bestRoom: 0, run: null, owned: {}, costume: 'classico', hero: null, turn: 0, pet: 'cane', missions: [], off: {}, guest: null, album: {}, daily: null, hold: null };
 function load(d) {
   try { d = d || JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
-  if (d) { save.record = +d.record || 0; save.hero = d.hero || 'season'; save.turn = +d.turn || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
+  if (d) { save.record = +d.record || 0; save.hero = d.hero || null; save.turn = +d.turn || 0; save.learned = !!d.learned; save.names = d.names || {}; save.sex = d.sex || {}; save.coins = +d.coins || 0; save.deliveries = +d.deliveries || 0; save.bestRoom = +d.bestRoom || 0; save.run = d.run && d.run.room ? d.run : null; save.owned = d.owned || {}; save.costume = d.costume || 'classico'; save.pet = d.pet === 'gatto' ? 'gatto' : 'cane'; save.mute = !!d.mute; save.missions = Array.isArray(d.missions) ? d.missions.filter(m => m && MISSIONS.some(x => x.id === m.id)) : []; save.off = d.off || {}; save.guest = d.guest || null; save.album = d.album || {}; save.daily = d.daily || null; save.hold = d.hold && d.hold.room ? d.hold : null; }
   while (save.missions.length < 3) save.missions.push(newMission());
 }
 let azzerato = false; // dopo «Ricomincia da zero» non si riscrive il salvataggio vecchio
@@ -522,38 +528,49 @@ function mosquito(c){
  disc(c,'#7d6a8f',0,-.21,.17);for(const x of[-.072,.072]){disc(c,'#fff',x,-.23,.058);disc(c,'#c92a2a',x,-.225,.028);}
  seg(c,'#2b1a10',.028,[[0,-.14],[0,.0]]);
 }
+function bunny(c){
+ oval(c,'rgba(0,0,10,.42)',0,.25,.25,.08);
+ disc(c,'#fff',-.22,.08,.075);
+ oval(c,'#efe6dc',-.09,.23,.1,.05);oval(c,'#efe6dc',.11,.23,.1,.05);
+ box(c,'#efe6dc',-.18,-.08,.36,.3,.14);box(c,'#6fb4ee',-.18,-.08,.36,.2,.09);disc(c,'#ffd166',0,.02,.022);
+ for(const[x,a]of[[-.08,-.18],[.1,.22]]){oval(c,'#efe6dc',x,-.46,.055,.16,a);oval(c,'#f7a8c0',x,-.45,.026,.11,a);}
+ disc(c,'#efe6dc',0,-.21,.16);
+ for(const x of[-.058,.058]){disc(c,'#2b1a10',x,-.23,.024);disc(c,'#fff',x+.008,-.238,.008);}
+ disc(c,'#e87a9a',0,-.165,.024);seg(c,'#7a3a2a',.012,[[-.04,-.12],[0,-.14],[.04,-.12]]);box(c,'#fff',-.022,-.128,.044,.04,.008);
+ oval(c,'#ff8fd0',.24,.07,.065,.085,.3);seg(c,'#ffd166',.018,[[.185,.05],[.295,.09]]);disc(c,'#efe6dc',.2,.03,.05);
+}
 const HEROES = [
-  { id: 'babbo', name: 'Babbo Natale', note: 'Dicembre', months: [12], done: 'Consegnato!' },
-  { id: 'befana', name: 'La Befana', note: 'Gennaio', months: [1], done: 'Calza piena!', draw: befana },
-  { id: 'collega', name: 'Il collega', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'a') },
-  { id: 'festaiola', name: 'La festaiola', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'b') },
-  { id: 'nottambulo', name: 'Il nottambulo', note: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'c') },
-  { id: 'zanzara', name: 'La zanzara', note: 'Agosto', months: [8], done: 'Punto!', draw: mosquito, flies: true },
-  { id: 'fantasma', name: 'Il fantasma', note: 'Halloween', months: [10], done: 'Buh!', draw: ghost, flies: true }
+  { id: 'babbo', name: 'Babbo Natale', ed: 'Natale', months: [12], done: 'Consegnato!' },
+  { id: 'collega', name: 'Il collega', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'a') },
+  { id: 'festaiola', name: 'La festaiola', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'b') },
+  { id: 'nottambulo', name: 'Il nottambulo', ed: 'Rientro alle 4', done: 'A letto!', draw: c => hero(c, 'c') },
+  { id: 'befana', name: 'La Befana', ed: 'Epifania', months: [1], done: 'Calza piena!', draw: befana },
+  { id: 'coniglio', name: 'Il coniglio', ed: 'Pasqua', months: [3, 4], done: 'Uovo nascosto!', draw: bunny },
+  { id: 'zanzara', name: 'La zanzara', ed: 'Estate', months: [6, 7, 8], done: 'Punto!', draw: mosquito, flies: true },
+  { id: 'fantasma', name: 'Il fantasma', ed: 'Halloween', months: [10], done: 'Buh!', draw: ghost, flies: true }
 ];
-// due scelte sole: il personaggio del mese, se c'è, oppure il rientro (i tre si alternano a ogni partita)
+// il personaggio scelto decide l'edizione: stanza, decorazioni e scritte
 const RIENTRO = ['collega', 'festaiola', 'nottambulo'];
 const seasonNow = () => { const m = new Date().getMonth() + 1; return HEROES.find(h => h.months && h.months.includes(m)); };
-const rientroNow = () => HEROES.find(h => h.id === RIENTRO[(save.turn || 0) % RIENTRO.length]);
-const goingHome = () => save.hero === 'rientro' || RIENTRO.includes(save.hero);
-const heroNow = () => (!goingHome() && seasonNow()) || rientroNow();
+const heroNow = () => HEROES.find(h => h.id === save.hero) || seasonNow() || HEROES[1];
 const theme = () => RIENTRO.includes(heroNow().id) ? 'rientro' : heroNow().id;
+// colori di muro e tappeto per edizione (la stanza d'oro resta d'oro)
+const PALETTE = { rientro: { wall: '#27324f', rug: '#4a3f7a' }, coniglio: { wall: '#3f7f78', rug: '#c9688f' }, zanzara: { wall: '#2f6f9e', rug: '#c98a2f' }, fantasma: { wall: '#35214f', rug: '#b85a1c' } };
 function drawHero(c, h, s, t) {
   const mv = s.m > 0, bob = h.flies ? 0.06 + Math.sin(t * 5) * 0.03 : mv ? Math.abs(Math.sin(s.phase)) * 0.04 : Math.sin(t * 2.2) * 0.008;
   c.save(); c.translate(s.x, s.y); c.scale(s.fx, 1); c.translate(0, -bob); h.draw(c); c.restore();
 }
 function chooser() {
   drop();
-  const season = seasonNow(), home = !season || goingHome();
-  const row = (key, h, name, note, on) => `<div class="item"><canvas width="144" height="144" data-hero="${h.id}"></canvas><div><b>${name}</b>${note}</div><button data-pick="${key}"${on ? ' disabled' : ''}>${on ? 'In gioco' : 'Scegli'}</button></div>`;
-  panel('<h2>Chi gioca?</h2>' + (season ? row('season', season, season.name, 'Il personaggio del mese', !home) : '') + row('rientro', rientroNow(), 'Rientro alle 4', 'A ogni partita torna a casa uno diverso', home) + '<div class="row"><button id="close">Torna a giocare</button></div>', 'family shop');
+  const season = seasonNow();
+  const card = h => `<button class="who-card${save.hero === h.id ? ' on' : ''}" data-pick="${h.id}"><canvas width="144" height="144" data-hero="${h.id}"></canvas><b>${h.name}</b><small>${h.ed}${h === season || (season && h.ed === season.ed) ? ' · di stagione' : ''}</small></button>`;
+  panel('<h2>Chi gioca?</h2><p>Il personaggio sceglie l’edizione.</p><div class="cast">' + HEROES.map(card).join('') + '</div>', 'family');
   for (const cn of document.querySelectorAll('canvas[data-hero]')) {
     const c = cn.getContext('2d'), h = HEROES.find(x => x.id === cn.dataset.hero);
     if (h.draw) { c.setTransform(150, 0, 0, 150, 72, 92); h.draw(c); }
     else { c.setTransform(175, 0, 0, 175, 72, 90); drawSanta(c, { x: 0, y: 0, m: 0, fx: 1, phase: 0, costume: save.costume }, 0); }
   }
   for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => { AU.unlock(); sfx.ui(); save.hero = b.dataset.pick; persist(); showTitle(); };
-  $('#close').onclick = () => { AU.unlock(); showTitle(); };
 }
 function drawSanta(c, s, t) {
   if (!s.costume && heroNow().draw) return drawHero(c, heroNow(), s, t);
@@ -819,7 +836,7 @@ function newRoom() {
   if (run && run.room === room && run.left) { G.left = run.left; G.p = run.p || 0; }
   hud();
 }
-function newRun() { save.turn++; daily = null; room = 1; pot = 0; combo = 0; cookies = []; shown = 0; save.run = null; persist(); newRoom(); }
+function newRun() { daily = null; room = 1; pot = 0; combo = 0; cookies = []; shown = 0; save.run = null; persist(); newRoom(); }
 function resume() {
   const run = save.run;
   if (!run) return newRun();
@@ -830,7 +847,7 @@ function showTitle() {
   resume(); G.state = 'title'; $('#pot').textContent = pot;
   const run = save.run;
   const stats = save.deliveries ? `<div class="rec">${coinsText(save.coins)} · ${save.deliveries} consegne · stanza più lontana: ${save.bestRoom}</div>` : '';
-  panel(`<h2>Ronf!</h2><p>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM + ZERO, 'title');
+  panel(`<h2>Ronf!</h2><p><b>Edizione ${heroNow().ed}</b><br>Corri solo mentre russa.</p>${stats}${save.deliveries ? missionsHtml() : ''}<div class="tap">${run ? `Tocca per continuare${run.daily ? ' la sfida' : ''}: stanza ${run.room}, ${run.pot} in ballo` : 'Tocca per iniziare'}</div>${run ? `<button class="fam" id="bank">Incassa ${run.pot}</button>` : ''}` + FAM + ZERO, 'title');
   bindFam();
   bindZero();
   const bank = $('#bank');
@@ -853,7 +870,7 @@ const muteText = () => save.mute ? 'Audio: no' : 'Audio: sì';
 const FAM = '<div class="fams"><button class="fam" id="who"></button><button class="fam" id="shop">Negozio</button><button class="fam" id="alb"></button><button class="fam" id="day">Sfida del giorno</button><button class="fam" id="fam">Famiglia</button><button class="fam" id="mute"></button></div>';
 function bindFam() {
   const b = $('#fam'), n = $('#shop'), m = $('#mute'), w = $('#who');
-  if (w) { w.textContent = 'Chi gioca: ' + (RIENTRO.includes(heroNow().id) ? 'Rientro alle 4' : heroNow().name); w.onclick = e => { e.stopPropagation(); chooser(); }; }
+  if (w) { w.textContent = 'Chi gioca: ' + heroNow().name; w.onclick = e => { e.stopPropagation(); chooser(); }; }
   if (m) { m.textContent = muteText(); m.onclick = e => { e.stopPropagation(); save.mute = !save.mute; persist(); AU.unlock(); AU.setMute(save.mute); m.textContent = muteText(); sfx.ui(); }; }
   const a = $('#alb'), d = $('#day');
   if (a) { a.textContent = `Album ${albumCount()}/24`; a.hidden = !save.deliveries; a.onclick = e => { e.stopPropagation(); album(); }; }
@@ -1243,7 +1260,7 @@ function drawRoom(c) {
   c.restore();
 }
 function paintRoom(c) {
-  const pl = G.place;
+  const th0 = theme(), pl = G.gold ? G.place : Object.assign({}, G.place, PALETTE[th0]);
   if (pl.tiles) for (let y = 1.8, r = 0; y < U; y += 1.1, r++) for (let x = 0, k = 0; x < 9; x += 1.1, k++) { c.fillStyle = shade((r + k) % 2 ? '#6f6673' : '#8a7f86', h01(r * 7 + k) * 0.08); c.fillRect(x, y, 1.1, 1.1); c.strokeStyle = 'rgba(30,20,40,.45)'; c.lineWidth = 0.045; c.strokeRect(x, y, 1.1, 1.1); }
   else for (let y = 1.8, r = 0; y < U; y += 0.8, r++) { let x = -((r * 1.3) % 3); while (x < 9) { const w = 2.4 + h01(r * 9 + x) * 1.4; c.fillStyle = shade(pl.floor, h01(r * 3.7 + x * 5) * 0.2 + 0.04); c.fillRect(x, y, w, 0.8); c.strokeStyle = 'rgba(40,18,8,.22)'; c.lineWidth = 0.025; for (let i = 0; i < 2; i++) { const yy = y + 0.22 + i * 0.3 + h01(x + i) * 0.08; c.beginPath(); c.moveTo(x + 0.3, yy); c.quadraticCurveTo(x + w / 2, yy + 0.1, x + w - 0.3, yy); c.stroke(); } c.strokeStyle = 'rgba(30,12,4,.55)'; c.lineWidth = 0.05; c.strokeRect(x, y, w, 0.8); x += w; } }
   c.fillStyle = shade(pl.wall, 0.08); c.fillRect(0, 0, 9, 1.8);
@@ -1256,7 +1273,7 @@ function paintRoom(c) {
   for (let y = 4.4, i = 0; y < 3.2 + rh; y += 1.1, i++) { c.fillStyle = i % 2 ? '#f0c56c' : '#f4efe6'; c.beginPath(); c.moveTo(6.65, y - 0.38); c.lineTo(7.1, y); c.lineTo(6.65, y + 0.38); c.lineTo(6.2, y); c.fill(); c.fillStyle = shade(pl.rug, -0.2); dot(c, 6.65, y, 0.13); }
   // finestra con tende
   c.fillStyle = '#5b3a24'; rr(c, 1.25, 0.12, 2.1, 1.36, 0.08); c.fill(); const g = c.createLinearGradient(0, 0.25, 0, 1.35); g.addColorStop(0, '#16205a'); g.addColorStop(1, '#4f6bc0'); c.fillStyle = g; c.fillRect(1.4, 0.25, 1.8, 1.1);
-  c.save(); c.beginPath(); c.rect(1.4, 0.25, 1.8, 1.1); c.clip(); c.fillStyle = '#fff3c4'; dot(c, 2.8, 0.55, 0.2); c.fillStyle = '#e8eefc'; ell(c, 1.8, 1.4, 0.8, 0.25); c.fill(); ell(c, 2.9, 1.42, 0.7, 0.2); c.fill(); c.restore();
+  c.save(); c.beginPath(); c.rect(1.4, 0.25, 1.8, 1.1); c.clip(); c.fillStyle = '#fff3c4'; dot(c, 2.8, 0.55, 0.2); c.fillStyle = { coniglio: '#7ed67e', zanzara: '#2f7a4a', fantasma: '#140c22' }[th0] || '#e8eefc'; ell(c, 1.8, 1.4, 0.8, 0.25); c.fill(); ell(c, 2.9, 1.42, 0.7, 0.2); c.fill(); c.restore();
   c.fillStyle = '#5b3a24'; c.fillRect(2.26, 0.25, 0.08, 1.1); c.fillStyle = '#c8443a'; for (const s of [-1, 1]) { const x = 2.3 + s * 1.12; c.beginPath(); c.moveTo(x, 0.08); c.lineTo(x - s * 0.55, 0.08); c.quadraticCurveTo(x - s * 0.4, 0.8, x - s * 0.05, 1.5); c.lineTo(x + s * 0.12, 1.5); c.lineTo(x + s * 0.12, 0.08); c.fill(); }
   const th = theme();
   if (th === 'babbo') outlined(c, 3.3, -0.1, 2.4, 2.7, a => { a.fillStyle = '#6b4226'; a.fillRect(4.33, 1.9, 0.34, 0.45); ['#1a6b43', '#238553', '#2f9e64'].forEach((col, i) => { const y = [2.05, 1.45, 0.92][i], w = [0.98, 0.76, 0.54][i]; a.fillStyle = col; a.beginPath(); a.moveTo(4.5, y - 0.95); for (let k = 0; k <= 4; k++) a.lineTo(4.5 + w - k * w / 2, y - (k % 2 ? 0.13 : 0)); a.fill(); }); a.fillStyle = '#ffd166'; dot(a, 4.5, 0.16, 0.16); }, '#0d2b1e', 0.045, 16);
@@ -1264,6 +1281,10 @@ function paintRoom(c) {
   for (const it of pl.items.filter(x => th === 'babbo' || th === 'befana' || !['sled', 'skis', 'logs'].includes(x.k))) outlined(c, it.x - 1.5, U * it.y - 1.5, 3, 2.6, a => { a.save(); a.translate(it.x, U * it.y); a.scale(1.2, 1.2); a.translate(-it.x, -U * it.y); drawProp(a, it.k, it.x, U * it.y); a.restore(); }, '#190c14', 0.05, 16);
   if (th === 'babbo' || th === 'befana') outlined(c, 5.9, 0.9, 1.8, 2.1, a => { a.save(); a.translate(6.6, 2.0); a.scale(3.2, 3.2); a.fillStyle = '#e5484d'; a.beginPath(); a.moveTo(-0.1, -0.2); a.lineTo(0.08, -0.2); a.lineTo(0.08, 0.03); a.quadraticCurveTo(0.26, 0.06, 0.23, 0.18); a.quadraticCurveTo(0.1, 0.27, -0.1, 0.18); a.closePath(); a.fill(); a.fillStyle = '#ffd166'; dot(a, 0.17, 0.13, 0.045); a.fillStyle = '#fff'; rr(a, -0.14, -0.28, 0.26, 0.11, 0.035); a.fill(); a.restore(); }, '#3a0f16', 0.05, 16);
   else outlined(c, 5.7, 0, 2.2, 2.2, a => roomGoal(a, th), '#190c14', 0.05, 16);
+  if (th === 'fantasma') for (const [x, d] of [[0, 1], [9, -1]]) {   // ragnatele negli angoli
+    for (const [dx, dy] of [[1.2, 0.15], [0.95, 0.85], [0.15, 1.25]]) seg(c, 'rgba(230,235,255,.55)', 0.025, [[x, 0], [x + d * dx, dy]]);
+    for (const k of [0.45, 0.8]) seg(c, 'rgba(230,235,255,.45)', 0.02, [[x + d * 1.2 * k, 0.15 * k], [x + d * 0.95 * k, 0.85 * k], [x + d * 0.15 * k, 1.25 * k]]);
+  }
 }
 // al posto dell'albero e della calza, per chi non è Babbo
 function roomPiece(c, th) {
@@ -1276,6 +1297,10 @@ function roomPiece(c, th) {
   } else if (th === 'zanzara') {   // il ventilatore
     box(c, '#6b7390', 4.42, 1.3, 0.16, 0.85); box(c, '#6b7390', 4.0, 2.05, 1.0, 0.2, 0.09); disc(c, '#c4c9d8', 4.5, 0.85, 0.72); disc(c, '#3b4466', 4.5, 0.85, 0.6);
     for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; oval(c, '#8ecbff', 4.5 + Math.cos(a) * 0.28, 0.85 + Math.sin(a) * 0.28, 0.3, 0.16, a); } disc(c, '#ffd166', 4.5, 0.85, 0.13);
+  } else if (th === 'coniglio') {   // il cesto delle uova
+    seg(c, '#b7834f', 0.12, [[3.8, 1.5], [4.05, 0.55], [4.5, 0.3], [4.95, 0.55], [5.2, 1.5]]);
+    [['#ff8fd0', 4.05, 1.25], ['#ffd166', 4.5, 1.1], ['#8ecbff', 4.95, 1.25]].forEach(([col, x, y]) => { oval(c, col, x, y, 0.27, 0.36); seg(c, '#fff', 0.06, [[x - 0.2, y], [x, y - 0.1], [x + 0.2, y]]); });
+    box(c, '#c99a66', 3.65, 1.4, 1.7, 0.7, 0.22); for (let x = 3.9; x < 5.3; x += 0.3) seg(c, '#a8733f', 0.05, [[x, 1.5], [x, 2.0]]);
   } else {   // la zucca
     oval(c, '#e8762c', 4.5, 1.45, 0.85, 0.65); oval(c, '#f08f3f', 4.5, 1.45, 0.45, 0.65); box(c, '#3f7a3a', 4.4, 0.62, 0.2, 0.28);
     F(c, '#2b1a10'); for (const x of [4.18, 4.82]) { c.beginPath(); c.moveTo(x - 0.16, 1.38); c.lineTo(x, 1.1); c.lineTo(x + 0.16, 1.38); c.fill(); } seg(c, '#2b1a10', 0.1, [[4.05, 1.68], [4.28, 1.8], [4.5, 1.66], [4.72, 1.8], [4.95, 1.68]]);
@@ -1287,6 +1312,8 @@ function roomGoal(c, th) {
     F(c, '#8a5a3a'); c.beginPath(); c.moveTo(6.08, 0.2); c.lineTo(7.15, 0.28); c.lineTo(7.15, 1.84); c.lineTo(6.08, 1.9); c.fill(); disc(c, '#ffd166', 6.98, 1.08, 0.08);
   } else if (th === 'zanzara') {   // la lampada accesa
     box(c, '#c9a15a', 6.75, 1.0, 0.14, 0.9); box(c, '#c9a15a', 6.45, 1.82, 0.74, 0.16, 0.07); F(c, '#ffe8a3'); c.beginPath(); c.moveTo(6.45, 0.35); c.lineTo(7.19, 0.35); c.lineTo(7.45, 1.1); c.lineTo(6.19, 1.1); c.fill();
+  } else if (th === 'coniglio') {   // il grande uovo di cioccolato
+    oval(c, '#7a4a2a', 6.85, 1.0, 0.6, 0.85); seg(c, '#ffd166', 0.14, [[6.3, 1.05], [7.4, 1.05]]); oval(c, '#ff6b6b', 6.62, 1.05, 0.22, 0.13, 0.5); oval(c, '#ff6b6b', 7.08, 1.05, 0.22, 0.13, -0.5); disc(c, '#ff6b6b', 6.85, 1.05, 0.1);
   } else {   // il ritratto del bisnonno
     box(c, '#c9a15a', 6.2, 0.15, 1.3, 1.65, 0.1); box(c, '#2b2240', 6.35, 0.3, 1.0, 1.35, 0.05); disc(c, '#c9c4dc', 6.85, 0.8, 0.27); box(c, '#c9c4dc', 6.55, 1.12, 0.6, 0.5, 0.2); disc(c, '#2b2240', 6.75, 0.76, 0.045); disc(c, '#2b2240', 6.95, 0.76, 0.045); box(c, '#2b2240', 6.7, 0.9, 0.3, 0.06, 0.02);
   }
@@ -1373,10 +1400,18 @@ function draw(t) {
   for (let i = 0; i < (theme() === 'babbo' || theme() === 'befana' ? 15 : 0); i++) { c.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + i * 1.9)); c.fillStyle = LUCI[i % 4]; dot(c, 0.3 + i * 0.6, 1.66 + Math.sin(i * 1.3) * 0.07, 0.07); }
   for (const [x, y, k] of [[4.05, 1.0, 0], [4.8, 1.3, 1], [4.3, 1.6, 2], [4.75, 1.72, 3], [4.5, 0.75, 1]].slice(0, theme() === 'babbo' ? 5 : 0)) { c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 2 + k * 2)); c.fillStyle = LUCI[k]; dot(c, x, y, 0.08); }
   c.globalAlpha = 1;
+  const th1 = theme();
+  if (th1 === 'fantasma') for (let i = 0; i < 4; i++) {   // pipistrelli
+    const x = (i * 2.7 + t * (0.5 + i * 0.12)) % 10 - 0.5, y = 2.2 + i * 0.5 + Math.sin(t * 2 + i * 2) * 0.3, w = Math.sin(t * 9 + i) * 0.14;
+    seg(c, '#0d0716', 0.11, [[x - 0.36, y - w], [x - 0.14, y - 0.06], [x, y + 0.04], [x + 0.14, y - 0.06], [x + 0.36, y - w]]); disc(c, '#0d0716', x, y, 0.09);
+  }
+  if (th1 === 'coniglio') for (let i = 0; i < 15; i++) { const x = 0.3 + i * 0.6, y = 1.7 + Math.sin(i * 1.3) * 0.07; oval(c, LUCI[i % 4], x, y, 0.14, 0.2); seg(c, "#fff", 0.04, [[x - 0.11, y], [x + 0.11, y]]); }   // festone di uova
+  if (th1 === 'zanzara') for (let i = 0; i < 7; i++) { c.globalAlpha = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.3 + i)); disc(c, '#d8ff7a', 0.6 + (i * 1.37) % 7.6 + Math.sin(t * 0.7 + i) * 0.3, 2.3 + (i * 1.9) % 7 + Math.cos(t * 0.9 + i) * 0.2, 0.06); }   // lucciole
+  c.globalAlpha = 1;
   // un regalo per ogni consegna della serie
   const n = Math.min(10, G.state === 'done' ? room - 1 : room - 1);
   const who = heroNow().id;
-  for (let i = 0; i < (who === 'babbo' || who === 'befana' ? n : 0); i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; if (who === 'befana') { rr(c, x - 0.1, y - 0.2, 0.17, 0.33, 0.05); c.fill(); rr(c, x - 0.1, y + 0.02, 0.28, 0.13, 0.06); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 0.12, y - 0.23, 0.21, 0.07); continue; } c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
+  for (let i = 0; i < (['babbo', 'befana', 'coniglio', 'fantasma'].includes(who) ? n : 0); i++) { const x = 4.75 + (i % 5) * 0.36 + (i > 4 ? 0.2 : 0), y = 2.55 + (i > 4 ? 0.36 : 0); c.fillStyle = LUCI[i % 4]; if (who === 'coniglio') { oval(c, LUCI[i % 4], x, y, 0.13, 0.18); seg(c, '#fff', 0.035, [[x - 0.11, y], [x + 0.11, y]]); continue; } if (who === 'fantasma') { oval(c, '#f08f3f', x, y + 0.02, 0.17, 0.14); c.fillStyle = '#3f7a3a'; c.fillRect(x - 0.025, y - 0.19, 0.05, 0.08); continue; } if (who === 'befana') { rr(c, x - 0.1, y - 0.2, 0.17, 0.33, 0.05); c.fill(); rr(c, x - 0.1, y + 0.02, 0.28, 0.13, 0.06); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 0.12, y - 0.23, 0.21, 0.07); continue; } c.fillRect(x - 0.16, y - 0.16, 0.32, 0.3); c.fillStyle = '#fff'; c.fillRect(x - 0.03, y - 0.16, 0.06, 0.3); c.fillRect(x - 0.16, y - 0.05, 0.32, 0.05); }
   if (G.state !== 'title') cookies.forEach((id, i) => drawCookie(c, id, 0.55 + i * 0.68, 2.4, 0.29));
   // Z che salgono mentre russa
   if ((G.state === 'play' || G.state === 'title') && G.seg.k === 'snore') for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1; text('z', sl.cx + 1.9 + q * 0.9, sl.cy - 0.6 - q * 1.6, 0.35 + q * 0.35, '#bcd0ff', 1 - q); }
@@ -1485,6 +1520,7 @@ function frame(ms) {
 }
 function boot(d) {
   load(d && d.save); settle(); layout(); showTitle(); place();
+  if (!save.run) chooser();   // a inizio gioco si sceglie chi gioca
   if (window.ResizeObserver) new ResizeObserver(layout).observe($('#stage'));
   requestAnimationFrame(frame);
 }

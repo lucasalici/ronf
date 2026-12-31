@@ -1,10 +1,10 @@
-[![Ronf!, gioco natalizio per smartphone](og-image.png)](https://lucasalici.github.io/ronf/)
+[![Ronf!, gioco per smartphone](og-image.png)](https://lucasalici.github.io/ronf/)
 
 # Ronf!
 
 ### Corri solo mentre russa
 
-Un gioco natalizio per smartphone, tutto sul tempismo. Fai correre Babbo Natale mentre chi dorme russa e fermati prima che il silenzio ti faccia scoprire.
+Un gioco per smartphone, tutto sul tempismo. Scegli chi gioca e fallo correre mentre chi dorme russa e fermati prima che il silenzio ti faccia scoprire.
 
 **[Gioca a Ronf!](https://lucasalici.github.io/ronf/)**
 
@@ -15,6 +15,10 @@ Versione 0.90
 Si gioca con un solo dito: tieni premuto per correre durante la russata. Ogni consegna riuscita fa salire il punteggio e il moltiplicatore. Dopo una consegna scegli se incassare i punti o rischiare un'altra stanza.
 
 I personaggi addormentati hanno ritmi e comportamenti diversi, e la difficoltà cresce man mano che si gioca.
+
+## Le edizioni
+
+Il personaggio scelto decide l'edizione: Babbo Natale (Natale), il collega, la festaiola o il nottambulo (Rientro alle 4), la Befana (Epifania), il coniglio (Pasqua), la zanzara (Estate), il fantasma (Halloween).
 
 ## Com'è fatto
 
